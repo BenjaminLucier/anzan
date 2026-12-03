@@ -247,7 +247,7 @@ mod tests {
     fn appends_and_reads_back() {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::new(dir.path().join("nested"));
-        assert!(store.attempts().unwrap().rows.is_empty());
+        assert_eq!(store.attempts().unwrap().rows.len(), 0);
 
         let first = attempt();
         let second = Attempt {
@@ -292,7 +292,7 @@ mod tests {
             .apply(&Change::Save(Record::Session(session())))
             .unwrap();
         assert_eq!(store.sessions().unwrap().rows, [session()]);
-        assert!(store.attempts().unwrap().rows.is_empty());
+        assert_eq!(store.attempts().unwrap().rows.len(), 0);
         // Rows written before sessions recorded how they were played.
         let old = r#"{"id":"a","start":"2026-11-13T10:00:00Z","end":"2026-11-13T10:02:00Z","duration":120,"score":3,"completed":false,"problems":{}}"#;
         let old: SessionRecord = serde_json::from_str(old).unwrap();
@@ -311,8 +311,8 @@ mod tests {
         store.append_session(&session()).unwrap();
         fs::write(dir.path().join("notes.txt"), "mine").unwrap();
         store.apply(&Change::Clear).unwrap();
-        assert!(store.attempts().unwrap().rows.is_empty());
-        assert!(store.sessions().unwrap().rows.is_empty());
+        assert_eq!(store.attempts().unwrap().rows.len(), 0);
+        assert_eq!(store.sessions().unwrap().rows.len(), 0);
         assert!(!store.attempts_path().exists() && !store.sessions_path().exists());
         assert!(dir.path().join("notes.txt").exists());
         // And it can be written to again.

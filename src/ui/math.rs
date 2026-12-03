@@ -53,13 +53,12 @@ fn row(parts: &[Laid]) -> Laid {
 /// Superscript digits where Unicode has them, as in `17²`; otherwise the
 /// exponent on the row above.
 fn pow(base: &Laid, exp: &Expr) -> Laid {
-    let (exp, raise) = match superscript(&exp.to_string()) {
-        Some(sup) => (Grid::line(&sup), 0),
-        None => {
-            let exp = layout(exp).grid;
-            let raise = exp.height();
-            (exp, raise)
-        }
+    let (exp, raise) = if let Some(sup) = superscript(&exp.to_string()) {
+        (Grid::line(&sup), 0)
+    } else {
+        let exp = layout(exp).grid;
+        let raise = exp.height();
+        (exp, raise)
     };
     let mut grid = Grid::new(base.grid.width() + exp.width(), raise + base.grid.height());
     grid.blit(&base.grid, 0, raise);

@@ -1,5 +1,10 @@
 //! A grid of characters, and a widget that draws one centred.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "terminal layout and charts: sizes and counts far below u16::MAX"
+)]
+
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Rect, Size},

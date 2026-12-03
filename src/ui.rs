@@ -3,6 +3,11 @@
 //! Every style comes from the theme in effect, which may be the terminal's
 //! own colours.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "terminal layout and charts: sizes and counts far below u16::MAX"
+)]
+
 mod bitmap;
 mod dashboard;
 mod drawn;
@@ -439,10 +444,10 @@ mod tests {
                 start,
                 end: start + SignedDuration::from_secs(120),
                 duration: 120,
-                score: 20 + (day % 7) as u32,
+                score: 20 + u32::try_from(day.rem_euclid(7)).unwrap(),
                 completed: day % 5 != 0,
                 submit: Submit::Auto,
-                mode: Default::default(),
+                mode: crate::drill::Mode::default(),
                 problems: serde_json::to_value(&Config::default().problems).unwrap(),
             });
         }

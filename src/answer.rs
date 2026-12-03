@@ -63,7 +63,7 @@ impl Tolerance {
     fn accepts(self, value: Rational, x: Rational) -> bool {
         let diff = (x.to_f64() - value.to_f64()).abs();
         match self {
-            Tolerance::Places(n) => diff < 10f64.powi(-(n as i32)),
+            Tolerance::Places(n) => diff < 10f64.powi(-i32::try_from(n).unwrap_or(i32::MAX)),
             Tolerance::Relative(r) => diff <= r * value.to_f64().abs(),
         }
     }
@@ -158,18 +158,15 @@ fn caret_powers(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut in_power = false;
     for c in input.chars() {
-        match SUPERSCRIPTS.chars().position(|s| s == c) {
-            Some(digit) => {
-                if !in_power {
-                    out.push('^');
-                }
-                out.push(char::from(b'0' + digit as u8));
-                in_power = true;
+        if let Some(digit) = SUPERSCRIPTS.chars().position(|s| s == c) {
+            if !in_power {
+                out.push('^');
             }
-            None => {
-                out.push(c);
-                in_power = false;
-            }
+            out.push(char::from(b"0123456789"[digit]));
+            in_power = true;
+        } else {
+            out.push(c);
+            in_power = false;
         }
     }
     out

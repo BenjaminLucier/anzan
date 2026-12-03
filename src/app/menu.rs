@@ -293,7 +293,7 @@ mod tests {
         assert!(kinds.iter().all(|k| k.group() == Group::Powers));
         // Turning off the only group left does nothing.
         toggle_group(&mut kinds, Group::Powers);
-        assert!(!kinds.is_empty());
+        assert_ne!(kinds.len(), 0);
         // A partly enabled group is completed, not cleared.
         let mut kinds = vec![Kind::Add];
         toggle_group(&mut kinds, Group::Arithmetic);

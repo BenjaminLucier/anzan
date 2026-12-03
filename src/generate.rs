@@ -283,22 +283,22 @@ mod tests {
             ("powers.twos", |s| s.powers.twos = r(-1, 4)),
             ("powers.roots", |s| s.powers.roots = r(1, 50)),
             ("number_theory.divisors", |s| {
-                s.number_theory.divisors = r(0, 9)
+                s.number_theory.divisors = r(0, 9);
             }),
             ("number_theory.primes", |s| {
-                s.number_theory.primes = r(-5, 9)
+                s.number_theory.primes = r(-5, 9);
             }),
             ("number_theory.factorize", |s| {
-                s.number_theory.factorize = r(3, 9)
+                s.number_theory.factorize = r(3, 9);
             }),
             ("number_theory", |s| {
-                s.number_theory.dividends = r(1, 1_000_000_001)
+                s.number_theory.dividends = r(1, 1_000_000_001);
             }),
             ("fractions.denominators", |s| {
-                s.fractions.denominators = r(1, 20)
+                s.fractions.denominators = r(1, 20);
             }),
             ("fractions.denominators", |s| {
-                s.fractions.denominators = r(6, 7)
+                s.fractions.denominators = r(6, 7);
             }),
             ("percent.amounts", |s| s.percent.amounts = r(0, 200)),
             ("percent.changes", |s| s.percent.changes = r(-100, 50)),

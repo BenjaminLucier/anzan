@@ -10,6 +10,11 @@
 //! Everything is recomputed from the raw history, so changing `[scoring]`
 //! rescores the past too.
 
+#![expect(
+    clippy::cast_precision_loss,
+    reason = "statistics over milliseconds, far below 2^52"
+)]
+
 use std::collections::HashMap;
 
 use jiff::Timestamp;
@@ -357,7 +362,7 @@ mod tests {
             once.score > model.overall() && once.score < raw / 2.0,
             "{once:?}"
         );
-        assert!(model.feature(&Feature::Fact(5, 5)).score == model.overall());
+        assert_eq!(model.feature(&Feature::Fact(5, 5)).score, model.overall());
     }
 
     #[test]

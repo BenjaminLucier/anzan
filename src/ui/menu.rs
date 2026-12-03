@@ -1,6 +1,11 @@
 //! The home screen: the kanji, then the settings in bordered panels that
 //! flow into as many columns as fit.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "terminal layout and charts: sizes and counts far below u16::MAX"
+)]
+
 use ratatui::{
     Frame,
     layout::{Constraint, Flex, Layout, Rect},
@@ -26,13 +31,13 @@ const PANEL_WIDTH: u16 = 26;
 const MAX_COLUMNS: u16 = 4;
 
 pub fn render(menu: &Menu, config: &Config, t: &Theme, frame: &mut Frame, area: Rect) {
-    let columns = arrange(area.width);
-    let grid_height = columns.iter().map(|c| column_height(c)).max().unwrap_or(0);
     const FOOTER: u16 = 3; // a gap, the mode, the hints
-    let title = BigText::bitmap(Some(kanji::anzan()), "暗算").scales(&[Scale::Small]);
-    let title_height = title.height(area.as_size());
     // Rows between the kanji and the panels, when there is room for both.
     const GAP: u16 = 2;
+    let columns = arrange(area.width);
+    let grid_height = columns.iter().map(|c| column_height(c)).max().unwrap_or(0);
+    let title = BigText::bitmap(Some(kanji::anzan()), "暗算").scales(&[Scale::Small]);
+    let title_height = title.height(area.as_size());
     let show_title = area.height >= grid_height + FOOTER + title_height + GAP;
     let [title_area, _, grid, _, about, hints] = Layout::vertical([
         Constraint::Length(if show_title { title_height } else { 0 }),

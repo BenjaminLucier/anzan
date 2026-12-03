@@ -11,6 +11,11 @@
 //! - `Small`: each cell holds two pixels, one above the other, using the
 //!   half blocks `▀` and `▄`, so pixels are square again.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "terminal layout and charts: sizes and counts far below u16::MAX"
+)]
+
 use ratatui::{
     buffer::Buffer,
     layout::{Rect, Size},

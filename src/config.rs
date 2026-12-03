@@ -69,6 +69,7 @@ impl Submit {
         }
     }
 
+    #[must_use]
     pub fn toggled(self) -> Self {
         match self {
             Submit::Auto => Submit::Enter,

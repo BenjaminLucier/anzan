@@ -246,7 +246,7 @@ impl Session {
             correct,
             skipped,
             submit: self.submit,
-            ms: (now - self.asked).as_millis() as u64,
+            ms: u64::try_from((now - self.asked).as_millis()).unwrap_or(u64::MAX),
             edits: self.edits,
         }
     }

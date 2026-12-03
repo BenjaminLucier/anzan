@@ -49,8 +49,8 @@ impl Fractions {
             }
         };
         Problem::Convert {
-            num: value.num() as i64,
-            den: value.den() as i64,
+            num: i64::try_from(value.num()).expect("a fraction with a small denominator"),
+            den: i64::try_from(value.den()).expect("a small denominator"),
             from,
             to,
         }

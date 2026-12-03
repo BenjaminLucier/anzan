@@ -12,6 +12,15 @@
 //! carry. Review and improvement sessions return to the slow questions,
 //! so they repeat often enough to be listed.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::match_same_arms,
+    reason = "made-up numbers, all small and positive, from a table of guesses"
+)]
+
 use std::{env, path::PathBuf};
 
 use anyhow::{Context, Result, bail};
@@ -293,11 +302,11 @@ fn effort(problem: &Problem) -> f64 {
     match *problem {
         Problem::Add { lhs, rhs } => {
             let carries = carries(lhs, rhs);
-            0.8 + 0.35 * carries as f64
+            0.8 + 0.35 * f64::from(carries)
         }
         Problem::Sub { lhs, rhs } => {
             let borrows = borrows(lhs, rhs);
-            0.8 + 0.55 * borrows as f64
+            0.8 + 0.55 * f64::from(borrows)
         }
         Problem::Mul { lhs, rhs } => times(lhs, rhs),
         Problem::Div { lhs, rhs } if rhs != 0 => times(rhs, lhs / rhs) * 1.1,

@@ -424,9 +424,8 @@ impl Problem {
         match *self {
             Problem::Add { lhs, rhs } => Some((Op::Add, lhs, rhs)),
             Problem::Sub { lhs, rhs } => Some((Op::Sub, lhs, rhs)),
-            Problem::Mul { lhs, rhs } => Some((Op::Mul, lhs, rhs)),
+            Problem::Mul { lhs, rhs } | Problem::LongMul { lhs, rhs } => Some((Op::Mul, lhs, rhs)),
             Problem::Div { lhs, rhs } => Some((Op::Div, lhs, rhs)),
-            Problem::LongMul { lhs, rhs } => Some((Op::Mul, lhs, rhs)),
             Problem::Square { .. }
             | Problem::Cube { .. }
             | Problem::PowerOfTwo { .. }
@@ -512,8 +511,8 @@ impl Problem {
             Problem::Cube { base } => Answer::int(base * base * base),
             Problem::PowerOfTwo { exp } => Answer::int(1 << exp),
             Problem::Divisible { n, d } => Answer::YesNo(n % d == 0),
-            Problem::IsPrime { n } => Answer::YesNo(is_prime(n as u64)),
-            Problem::Factorize { n } => Answer::Factors(prime_factors(n as u64)),
+            Problem::IsPrime { n } => Answer::YesNo(is_prime(n.cast_unsigned())),
+            Problem::Factorize { n } => Answer::Factors(prime_factors(n.cast_unsigned())),
             Problem::Convert { to, .. } => {
                 let value = self.value();
                 match to {
@@ -528,12 +527,21 @@ impl Problem {
                 // (1 + a)(1 + b) − 1 = a + b + ab, in percent.
                 Answer::Exact(ratio(100 * (first + second) + first * second, 100))
             }
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "the problems' numbers are small"
+            )]
             Problem::Sqrt { n } => Answer::Approx(approx((n as f64).sqrt()), Tolerance::Places(2)),
             Problem::BasisPoints { bp, to, amount } => match to {
                 BpTo::Percent => Answer::Exact(ratio(bp, 100)),
                 BpTo::Points => Answer::int(bp),
                 BpTo::Amount => Answer::Exact(ratio(bp * amount.unwrap_or(0), 10_000)),
             },
+            #[expect(
+                clippy::cast_precision_loss,
+                clippy::cast_possible_truncation,
+                reason = "the problems' numbers are small"
+            )]
             Problem::Compound {
                 principal,
                 rate,
@@ -698,6 +706,10 @@ fn ratio(num: i64, den: i64) -> Rational {
 }
 
 /// `x` rounded to 6 decimal places, as an exact value to compare with.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "answers are far below 2^127 / 10^6"
+)]
 fn approx(x: f64) -> Rational {
     Rational::new((x * 1e6).round() as i128, 1_000_000).unwrap_or(Rational::ZERO)
 }

@@ -53,10 +53,12 @@ impl Rational {
         self.den == 1
     }
 
+    #[expect(clippy::cast_precision_loss, reason = "an approximation, by design")]
     pub fn to_f64(self) -> f64 {
         self.num as f64 / self.den as f64
     }
 
+    #[must_use]
     pub fn abs(self) -> Self {
         Self {
             num: self.num.abs(),
@@ -222,7 +224,7 @@ fn parse_decimal(s: &str) -> Option<Rational> {
         num = num * 10 + i128::from(b - b'0');
     }
     let num = if negative { -num } else { num };
-    Rational::new(num, 10i128.pow(frac.len() as u32))
+    Rational::new(num, 10i128.pow(u32::try_from(frac.len()).ok()?))
 }
 
 fn gcd(mut a: i128, mut b: i128) -> i128 {

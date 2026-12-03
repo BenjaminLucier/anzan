@@ -5,6 +5,16 @@
 //! does any counting. Panes keep their shape from one selection to the
 //! next, so moving through a list changes the numbers and not the layout.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "terminal layout and charts: sizes and counts far below u16::MAX"
+)]
+
+use std::fmt::Write as _;
+
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::Date};
 use ratatui::{
     Frame,
@@ -139,6 +149,9 @@ fn local(report: &Report, ts: Timestamp) -> ZonedDateTime {
 
 /// The lists down the left.
 fn render_side(dash: &Dashboard, t: &Theme, frame: &mut Frame, area: Rect) {
+    // Every kind if there is room, but never so many that the lists
+    // below are squeezed to nothing: the list scrolls instead.
+    const BELOW: u16 = 2 * 5;
     let report = &dash.report;
     let mut lines = vec![
         Line::from(count(report.attempts, "attempt")),
@@ -155,9 +168,6 @@ fn render_side(dash: &Dashboard, t: &Theme, frame: &mut Frame, area: Rect) {
                 .style(t.warn()),
         );
     }
-    // Every kind if there is room, but never so many that the lists
-    // below are squeezed to nothing: the list scrolls instead.
-    const BELOW: u16 = 2 * 5;
     let summary_height = lines.len() as u16 + 2;
     let kinds_height = (report.kinds.len() as u16 + 2)
         .min(area.height.saturating_sub(summary_height + BELOW))
@@ -490,7 +500,7 @@ fn render_trend(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
     let note_text = match scores.last() {
         None => "No finished sessions with these settings yet.".to_owned(),
         Some(last) => {
-            let mean = scores.iter().sum::<u32>() as f64 / scores.len() as f64;
+            let mean = f64::from(scores.iter().sum::<u32>()) / scores.len() as f64;
             format!(
                 "{} · last {last} · best {best} · mean {mean:.0}",
                 count(scores.len(), "session")
@@ -681,7 +691,7 @@ fn kind_details(report: &Report, kind: &KindReport, t: &Theme, frame: &mut Frame
         median_secs(stats.p90_ms, stats.correct)
     );
     if let Some(recent) = stats.recent_median_ms {
-        summary.push_str(&format!(" · last 7 days {}", secs(recent)));
+        let _ = write!(summary, " · last 7 days {}", secs(recent));
     }
     let band_height = if inner.height >= 2 + MIN_CHART + 1 + BAND {
         BAND
@@ -812,7 +822,10 @@ fn level(d: f64) -> usize {
 fn digit_grid(t: &Theme, grid: &DigitGrid) -> Vec<Line<'static>> {
     const CELL: &str = "██";
     let mut lines = vec![Line::from(grid.title).style(t.heading())];
-    let header: String = grid.digits.clone().map(|b| format!("{b:>3}")).collect();
+    let header = grid.digits.clone().fold(String::new(), |mut s, b| {
+        let _ = write!(s, "{b:>3}");
+        s
+    });
     lines.push(Line::from(format!("  {}{header}", grid.sign)).style(t.muted()));
     for (a, row) in grid.digits.clone().zip(&grid.cells) {
         let mut spans = vec![Span::from(format!("{a:>3} ")).style(t.muted())];

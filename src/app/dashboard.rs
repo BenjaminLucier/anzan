@@ -160,7 +160,7 @@ mod tests {
             start: now,
             end: now,
             duration: 120,
-            score: attempts as u32,
+            score: u32::try_from(attempts).unwrap(),
             completed: true,
             submit: Submit::Auto,
             mode: Mode::Jiyu,

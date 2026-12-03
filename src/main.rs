@@ -23,9 +23,12 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let config_path = config::config_path()?;
     match cli.command {
-        Some(Command::Config(command)) => run_config(command, &config_path),
+        Some(Command::Config(command)) => run_config(&command, &config_path),
         Some(Command::Export { table, output }) => run_export(table, output.as_deref()),
-        Some(Command::Themes) => run_themes(&config_path),
+        Some(Command::Themes) => {
+            run_themes(&config_path);
+            Ok(())
+        }
         None => {
             let mut config = Config::load(&config_path)?;
             cli.session.apply(&mut config);
@@ -114,6 +117,10 @@ fn question_size(wanted: Question) -> QuestionSize {
         is("TERM_PROGRAM", "ghostty") || is("TERM", "ghostty") || is("TERM", "kitty")
     };
     match wanted {
+        #[expect(
+            clippy::match_same_arms,
+            reason = "one arm per choice reads as the table it is"
+        )]
         Question::Plain => QuestionSize::Plain,
         Question::Large => QuestionSize::Large,
         Question::Auto if draws_octants() => QuestionSize::Large,
@@ -160,7 +167,7 @@ fn themes(config: &Config, config_path: &Path) -> Result<(Vec<Theme>, usize)> {
     Ok((themes, current))
 }
 
-fn run_themes(config_path: &Path) -> Result<()> {
+fn run_themes(config_path: &Path) {
     let dir = config::themes_dir(config_path);
     for theme in theme::catalog(Some(&dir)) {
         let kind = match theme.is_light() {
@@ -172,14 +179,13 @@ fn run_themes(config_path: &Path) -> Result<()> {
     }
     println!();
     println!("Add base16 or base24 .yaml schemes to {}", dir.display());
-    Ok(())
 }
 
-fn run_config(command: ConfigCommand, path: &Path) -> Result<()> {
+fn run_config(command: &ConfigCommand, path: &Path) -> Result<()> {
     match command {
         ConfigCommand::Path => println!("{}", path.display()),
         ConfigCommand::Init { force } => {
-            if path.exists() && !force {
+            if path.exists() && !*force {
                 bail!(
                     "{} already exists; pass --force to overwrite it",
                     path.display()

@@ -184,13 +184,20 @@ pub fn features(problem: &Problem) -> Vec<Feature> {
                     .collect();
                 tables.sort_unstable();
                 tables.dedup();
-                out.extend(tables.into_iter().map(|n| Feature::Times(n as u8)));
+                out.extend(
+                    tables
+                        .into_iter()
+                        .filter_map(|n| u8::try_from(n).ok())
+                        .map(Feature::Times),
+                );
             }
             // A division undoes a multiplication: quotient × divisor.
             Op::Div if rhs != 0 => {
                 out.extend(facts(lhs / rhs, rhs));
                 if TABLES.contains(&rhs) {
-                    out.push(Feature::DividedBy(rhs as u8));
+                    out.push(Feature::DividedBy(
+                        u8::try_from(rhs).expect("a times table"),
+                    ));
                 }
             }
             Op::Div => {}
@@ -235,7 +242,7 @@ pub fn tricks(problem: &Problem) -> Vec<Trick> {
             add(near_round(lhs) || near_round(rhs), Trick::MultiplyNearRound);
             add(halves(lhs, rhs) || halves(rhs, lhs), Trick::DoubleAndHalve);
             // The middle must be easy to square, and the gap small.
-            let (middle, gap) = ((lhs + rhs) / 2, (lhs - rhs).abs() / 2);
+            let (middle, gap) = (i64::midpoint(lhs, rhs), (lhs - rhs).abs() / 2);
             let symmetric = (lhs + rhs) % 2 == 0 && middle >= 15 && middle % 5 == 0;
             add(
                 symmetric && (1..=5).contains(&gap),
@@ -260,6 +267,10 @@ impl Size {
     /// first for `+` and `×`, what is taken from and what is taken for
     /// `−`, and the answer and the divisor for `÷`.
     pub fn of(problem: &Problem) -> Option<Self> {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "ilog10 of a u64 is at most 19"
+        )]
         let len = |n: i64| n.unsigned_abs().checked_ilog10().map_or(1, |d| d as u8 + 1);
         let (op, lhs, rhs) = problem.arithmetic()?;
         let (a, b) = match op {
@@ -293,7 +304,7 @@ pub fn canonical(problem: &Problem) -> Problem {
 
 /// The last digit of a number that is not negative.
 fn units(n: i64) -> u8 {
-    (n % 10) as u8
+    u8::try_from(n.rem_euclid(10)).expect("a digit")
 }
 
 fn digits(n: i64) -> impl Iterator<Item = u8> {
@@ -321,8 +332,9 @@ pub fn carries(a: i64, b: i64) -> u8 {
     let (mut a, mut b) = (a.unsigned_abs(), b.unsigned_abs());
     let (mut carry, mut count) = (0, 0);
     while a > 0 || b > 0 {
-        carry = u64::from(a % 10 + b % 10 + carry >= 10);
-        count += carry as u8;
+        let carried = a % 10 + b % 10 + carry >= 10;
+        carry = u64::from(carried);
+        count += u8::from(carried);
         (a, b) = (a / 10, b / 10);
     }
     count
@@ -333,8 +345,9 @@ pub fn borrows(a: i64, b: i64) -> u8 {
     let (mut a, mut b) = (a.unsigned_abs(), b.unsigned_abs());
     let (mut borrow, mut count) = (0, 0);
     while a > 0 || b > 0 {
-        borrow = u64::from(a % 10 < b % 10 + borrow);
-        count += borrow as u8;
+        let borrowed = a % 10 < b % 10 + borrow;
+        borrow = u64::from(borrowed);
+        count += u8::from(borrowed);
         (a, b) = (a / 10, b / 10);
     }
     count
@@ -371,7 +384,7 @@ mod tests {
             ]
         );
         // Facts with 0 or 1 are not worth tracking.
-        assert!(facts(10, 31).is_empty());
+        assert_eq!(facts(10, 31).len(), 0);
     }
 
     #[test]
@@ -398,7 +411,7 @@ mod tests {
         assert_eq!(times(7, 8), [Feature::Times(7), Feature::Times(8)]);
         assert_eq!(times(7, 7), [Feature::Times(7)]);
         assert_eq!(times(12, 97), [Feature::Times(12)]);
-        assert!(times(13, 97).is_empty());
+        assert_eq!(times(13, 97).len(), 0);
         let by_13 = Problem::Div { lhs: 26, rhs: 13 };
         assert!(
             !features(&by_13)

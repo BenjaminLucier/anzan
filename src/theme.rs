@@ -50,6 +50,7 @@ impl Theme {
     }
 
     /// Rounds palette colours to the standard 256 unless `truecolor`.
+    #[must_use]
     pub fn with_truecolor(mut self, truecolor: bool) -> Self {
         self.truecolor = truecolor;
         self
@@ -66,7 +67,7 @@ impl Theme {
 
     /// `rgb` as the terminal can show it.
     fn color(&self, rgb: u32) -> Color {
-        let (r, g, b) = ((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8);
+        let [_, r, g, b] = rgb.to_be_bytes();
         if self.truecolor {
             Color::Rgb(r, g, b)
         } else {
@@ -163,14 +164,14 @@ impl Theme {
 
 /// The colour halfway between `a` and `b`.
 fn mix(a: u32, b: u32) -> u32 {
-    let channel = |shift: u32| (((a >> shift) & 0xff) + ((b >> shift) & 0xff)) / 2;
+    let channel = |shift: u32| u32::midpoint((a >> shift) & 0xff, (b >> shift) & 0xff);
     channel(16) << 16 | channel(8) << 8 | channel(0)
 }
 
 /// Relative luminance of `rgb`, from 0 (black) to 1 (white).
 fn luminance(rgb: u32) -> f64 {
     let channel = |shift: u32| {
-        let c = f64::from((rgb >> shift) as u8) / 255.0;
+        let c = f64::from((rgb >> shift) & 0xff) / 255.0;
         if c <= 0.04045 {
             c / 12.92
         } else {
@@ -185,12 +186,16 @@ fn luminance(rgb: u32) -> f64 {
 fn nearest_256(r: u8, g: u8, b: u8) -> u8 {
     const LEVELS: [u8; 6] = [0, 95, 135, 175, 215, 255];
     let step = |c: u8| {
-        (0..6)
-            .min_by_key(|&i| (i32::from(LEVELS[i]) - i32::from(c)).abs())
+        (0u8..6)
+            .min_by_key(|&i| (i32::from(LEVELS[usize::from(i)]) - i32::from(c)).abs())
             .unwrap_or(0)
     };
     let (ri, gi, bi) = (step(r), step(g), step(b));
-    let cube = (LEVELS[ri], LEVELS[gi], LEVELS[bi]);
+    let cube = (
+        LEVELS[usize::from(ri)],
+        LEVELS[usize::from(gi)],
+        LEVELS[usize::from(bi)],
+    );
     let grey_level = ((u32::from(r) + u32::from(g) + u32::from(b)) / 3).saturating_sub(8) / 10;
     let grey_level = grey_level.min(23) as u8;
     let grey = 8 + 10 * grey_level;
@@ -201,13 +206,14 @@ fn nearest_256(r: u8, g: u8, b: u8) -> u8 {
     if distance((grey, grey, grey)) < distance(cube) {
         232 + grey_level
     } else {
-        16 + 36 * ri as u8 + 6 * gi as u8 + bi as u8
+        16 + 36 * ri + 6 * gi + bi
     }
 }
 
 /// The palettes that come with Anzan, by name. See `THEMES.md` for where
 /// each comes from.
 #[rustfmt::skip]
+#[expect(clippy::unreadable_literal, reason = "colours read as #rrggbb")]
 pub const BUNDLED: &[(&str, Palette)] = &[
     // Catppuccin: base, mantle, surface0, surface1, surface2, text,
     // rosewater, lavender, red, peach, yellow, green, teal, blue, mauve,
@@ -390,7 +396,10 @@ pub fn parse_base16(text: &str) -> Option<Palette> {
 }
 
 #[cfg(test)]
+#[expect(clippy::unreadable_literal, reason = "colours read as #rrggbb")]
 mod tests {
+    use std::fmt::Write as _;
+
     use super::*;
 
     #[test]
@@ -481,14 +490,16 @@ mod tests {
 
     #[test]
     fn parses_base16_schemes_in_both_layouts() {
-        let flat = (0..16)
-            .map(|i| format!("base0{i:X}: \"{:06x}\"\n", i * 0x111111))
-            .collect::<String>();
+        let flat = (0..16).fold(String::new(), |mut s, i| {
+            let _ = writeln!(s, "base0{i:X}: \"{:06x}\"", i * 0x111111);
+            s
+        });
         let nested = format!(
             "system: \"base16\"\nname: \"Test\"\npalette:\n{}",
-            (0..16)
-                .map(|i| format!("  base0{i:X}: \"#{:06x}\" # slot {i}\n", i * 0x111111))
-                .collect::<String>()
+            (0..16).fold(String::new(), |mut s, i| {
+                let _ = writeln!(s, "  base0{i:X}: \"#{:06x}\" # slot {i}", i * 0x111111);
+                s
+            })
         );
         for text in [flat, nested] {
             let palette = parse_base16(&text).unwrap();
@@ -501,9 +512,10 @@ mod tests {
     #[test]
     fn loads_schemes_from_a_folder() {
         let dir = tempfile::tempdir().unwrap();
-        let scheme: String = (0..16)
-            .map(|i| format!("base0{i:X}: \"#10{i:02x}20\"\n"))
-            .collect();
+        let scheme = (0..16).fold(String::new(), |mut s, i| {
+            let _ = writeln!(s, "base0{i:X}: \"#10{i:02x}20\"");
+            s
+        });
         fs::write(dir.path().join("gruvbox-dark.yaml"), scheme).unwrap();
         fs::write(dir.path().join("broken.yaml"), "nope").unwrap();
         fs::write(dir.path().join("notes.txt"), "base00: 000000").unwrap();

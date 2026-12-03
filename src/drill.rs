@@ -194,6 +194,7 @@ impl Mode {
         }
     }
 
+    #[must_use]
     pub fn step(self, forwards: bool) -> Mode {
         let n = Mode::ALL.len();
         let i = Mode::ALL.iter().position(|&m| m == self).unwrap_or(0);

@@ -1,5 +1,12 @@
 //! The numbers the dashboard shows, computed from history.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "statistics over counts and milliseconds, all far below 2^32"
+)]
+
 use std::collections::{BTreeMap, HashMap};
 
 use jiff::{SignedDuration, Timestamp, ToSpan, civil::Date, tz::TimeZone};
@@ -877,7 +884,7 @@ mod tests {
         assert_ne!(same, base);
         assert_eq!(same.kinds(), ["add", "juggling"]);
         let shapeless = Fingerprint::new(120, Submit::Auto, Mode::Jiyu, &serde_json::Value::Null);
-        assert!(shapeless.kinds().is_empty());
+        assert_eq!(shapeless.kinds().len(), 0);
     }
 
     #[test]

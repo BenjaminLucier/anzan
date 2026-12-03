@@ -114,6 +114,7 @@ impl App {
     }
 
     /// Offers `themes`, starting with the one at `current`.
+    #[must_use]
     pub fn with_themes(mut self, themes: Vec<Theme>, current: usize) -> Self {
         if current < themes.len() {
             self.themes = themes;
@@ -124,6 +125,7 @@ impl App {
     }
 
     /// Shows where things are kept in the help.
+    #[must_use]
     pub fn with_paths(mut self, paths: Vec<(&'static str, String)>) -> Self {
         self.paths = paths;
         self
@@ -147,6 +149,7 @@ impl App {
     }
 
     /// Starts from what has been practised before.
+    #[must_use]
     pub fn with_history(mut self, history: History) -> Self {
         self.journal.history = history;
         self
@@ -158,6 +161,7 @@ impl App {
     }
 
     /// Skips the menu and starts a session.
+    #[must_use]
     pub fn start_now(mut self, now: Instant) -> Self {
         self.start(now);
         self
@@ -232,7 +236,7 @@ impl App {
                 self.overlay = Some(Overlay::Help);
             }
             (Screen::Menu(_), KeyCode::Esc | KeyCode::Char('q')) => self.quit = true,
-            (Screen::Menu(_), KeyCode::Enter) => self.start(now),
+            (Screen::Menu(_) | Screen::Summary(_), KeyCode::Enter) => self.start(now),
             (Screen::Menu(_) | Screen::Dashboard(_), KeyCode::Char('t')) => self.cycle_theme(),
             (Screen::Menu(_), KeyCode::Char('r')) => self.reset(),
             (Screen::Menu(menu), KeyCode::Char(' '))
@@ -267,7 +271,6 @@ impl App {
                 session.submit_answer(now, &mut self.journal);
             }
             (Screen::Practice(session), KeyCode::Tab) => session.skip(now, &mut self.journal),
-            (Screen::Summary(_), KeyCode::Enter) => self.start(now),
             (Screen::Summary(_), KeyCode::Esc) => self.screen = Screen::Menu(Menu::default()),
             (Screen::Dashboard(_), KeyCode::Esc | KeyCode::Char('q')) => {
                 self.screen = Screen::Menu(Menu::default());
@@ -422,7 +425,7 @@ mod tests {
         let first = session(&app).problem;
         type_str(&mut app, &first.answer().to_string(), t0);
         assert_eq!(session(&app).score, 1);
-        assert!(session(&app).input.is_empty());
+        assert_eq!(session(&app).input.len(), 0);
         assert_ne!(
             session(&app).problem,
             first,
@@ -525,7 +528,7 @@ mod tests {
         type_str(&mut app, " ", t0);
         press(&mut app, KeyCode::Enter, t0);
         assert_eq!(session(&app).problem, first);
-        assert!(attempts(&mut app).is_empty());
+        assert_eq!(attempts(&mut app).len(), 0);
     }
 
     #[test]
@@ -613,7 +616,7 @@ mod tests {
     fn chords_are_not_their_letters() {
         let (mut app, t0) = new_app();
         app.handle_key(KeyEvent::new(KeyCode::Char('1'), KeyModifiers::ALT), t0);
-        assert!(session(&app).input.is_empty());
+        assert_eq!(session(&app).input.len(), 0);
         press(&mut app, KeyCode::Esc, t0);
         app.handle_key(KeyEvent::new(KeyCode::Char('q'), KeyModifiers::CONTROL), t0);
         assert!(!app.quit);
@@ -625,7 +628,7 @@ mod tests {
         let mut key = KeyEvent::from(KeyCode::Char('1'));
         key.kind = KeyEventKind::Release;
         app.handle_key(key, t0);
-        assert!(session(&app).input.is_empty());
+        assert_eq!(session(&app).input.len(), 0);
     }
 
     #[test]
@@ -665,7 +668,10 @@ mod tests {
         assert!(!on_summary(&app));
         assert_eq!(session(&app).score, 0);
         app.tick(t1 + secs(1.0));
-        assert_eq!(session(&app).remaining, DURATION - secs(1.0));
+        assert_eq!(
+            session(&app).remaining,
+            DURATION.checked_sub(secs(1.0)).unwrap()
+        );
     }
 
     #[test]
@@ -688,7 +694,7 @@ mod tests {
         records(&mut app);
         type_str(&mut app, "12", t0 + DURATION);
         assert!(on_summary(&app));
-        assert!(records(&mut app).is_empty());
+        assert_eq!(records(&mut app).len(), 0);
     }
 
     #[test]
@@ -760,7 +766,7 @@ mod tests {
 
         // Leaving from the summary does not record the session again.
         press(&mut app, KeyCode::Esc, t0 + DURATION + secs(6.0));
-        assert!(records(&mut app).is_empty());
+        assert_eq!(records(&mut app).len(), 0);
     }
 
     #[test]
@@ -781,8 +787,8 @@ mod tests {
         let (mut app, t0) = new_app();
         press(&mut app, KeyCode::Esc, t0 + secs(1.0));
         assert!(on_menu(&app));
-        assert!(records(&mut app).is_empty());
-        assert!(app.history().sessions.is_empty());
+        assert_eq!(records(&mut app).len(), 0);
+        assert_eq!(app.history().sessions.len(), 0);
         let (mut app, t0) = new_app();
         app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL), t0);
         assert!(app.quit && records(&mut app).is_empty());
@@ -791,7 +797,7 @@ mod tests {
         let (mut app, t0) = new_app();
         type_str(&mut app, WRONG, t0);
         press(&mut app, KeyCode::Esc, t0 + secs(5.0));
-        assert!(records(&mut app).is_empty());
+        assert_eq!(records(&mut app).len(), 0);
 
         // But a session that ran its time is one, answered or not.
         let (mut app, t0) = new_app();
