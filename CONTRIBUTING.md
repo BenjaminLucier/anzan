@@ -31,8 +31,9 @@ CI runs these, and all must pass:
 ```sh
 cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked
-cargo deny check   # if you changed dependencies; needs cargo-deny
+cargo nextest run --locked   # needs cargo-nextest
+cargo test --doc --locked
+cargo deny check             # if you changed dependencies; needs cargo-deny
 ```
 
 ## Commit messages
