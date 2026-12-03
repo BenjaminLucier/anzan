@@ -61,8 +61,8 @@ pub enum ConfigCommand {
     Show,
 }
 
-/// Overrides for one run. They change nothing on disk, and stay in effect
-/// when returning to the menu.
+/// Overrides for one run. They change nothing on disk, and stay in effect when returning to the
+/// menu.
 #[derive(Debug, Default, Args)]
 pub struct SessionArgs {
     /// Session length in seconds.
@@ -77,15 +77,14 @@ pub struct SessionArgs {
     #[arg(long, value_name = "MODE")]
     pub submit: Option<Submit>,
 
-    /// How problems are chosen: jiyu, kaizen, keiko, fukushu, oni, rakusho
-    /// or custom.
+    /// How problems are chosen: jiyu, kaizen, keiko, fukushu, oni, rakusho or custom.
     #[arg(short, long, value_name = "MODE")]
     pub mode: Option<Mode>,
 }
 
 impl SessionArgs {
-    /// Whether any flag was given, in which case a session starts straight
-    /// away instead of opening the menu.
+    /// Whether any flag was given, in which case a session starts straight away instead of opening
+    /// the menu.
     pub fn is_set(&self) -> bool {
         self.duration.is_some()
             || self.kinds.is_some()

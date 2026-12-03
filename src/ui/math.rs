@@ -1,14 +1,14 @@
 //! Laying out an `Expr` in ordinary text, on as many rows as it needs.
 //!
-//! Most questions are one line, such as `96 × 38` or `17²`. Fractions
-//! stack over a bar, and every piece has a math axis, the row a fraction
-//! bar sits on, so that `1 + 3/8` puts the plus level with the bar.
+//! Most questions are one line, such as `96 × 38` or `17²`. Fractions stack over a bar, and every
+//! piece has a math axis, the row a fraction bar sits on, so that `1 + 3/8` puts the plus level
+//! with the bar.
 
 use super::grid::Grid;
 use crate::expr::{Expr, superscript};
 
-/// The most rows any question takes: a fraction, with its bar on the
-/// middle one. Shorter questions centre onto that row too.
+/// The most rows any question takes: a fraction, with its bar on the middle one. Shorter questions
+/// centre onto that row too.
 pub const MAX_HEIGHT: u16 = 3;
 
 /// A laid-out expression.
@@ -50,8 +50,7 @@ fn row(parts: &[Laid]) -> Laid {
     Laid { grid, axis: above }
 }
 
-/// Superscript digits where Unicode has them, as in `17²`; otherwise the
-/// exponent on the row above.
+/// Superscript digits where Unicode has them, as in `17²`; otherwise the exponent on the row above.
 fn pow(base: &Laid, exp: &Expr) -> Laid {
     let (exp, raise) = if let Some(sup) = superscript(&exp.to_string()) {
         (Grid::line(&sup), 0)
@@ -69,8 +68,8 @@ fn pow(base: &Laid, exp: &Expr) -> Laid {
     }
 }
 
-/// Numerator and denominator centred over and under a bar one column
-/// wider than either on each side.
+/// Numerator and denominator centred over and under a bar one column wider than either on each
+/// side.
 fn frac(num: &Laid, den: &Laid) -> Laid {
     let width = num.grid.width().max(den.grid.width()) + 2;
     let bar = num.grid.height();
@@ -81,8 +80,7 @@ fn frac(num: &Laid, den: &Laid) -> Laid {
     Laid { grid, axis: bar }
 }
 
-/// `√` with an overline, drawn with underscores on the row above, over
-/// the radicand.
+/// `√` with an overline, drawn with underscores on the row above, over the radicand.
 fn sqrt(inner: &Laid) -> Laid {
     let h = inner.grid.height();
     let mut grid = Grid::new(1 + inner.grid.width(), h + 1);
@@ -144,8 +142,8 @@ mod tests {
         );
     }
 
-    /// Centred in the rows of the tallest, every question has its axis on
-    /// the middle row, so the eye never has to hunt for it.
+    /// Centred in the rows of the tallest, every question has its axis on the middle row, so the
+    /// eye never has to hunt for it.
     #[test]
     fn every_question_centres_on_the_middle_row() {
         use rand::{SeedableRng, rngs::StdRng};

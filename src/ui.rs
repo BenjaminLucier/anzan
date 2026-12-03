@@ -1,7 +1,6 @@
 //! Drawing the screens.
 //!
-//! Every style comes from the theme in effect, which may be the terminal's
-//! own colours.
+//! Every style comes from the theme in effect, which may be the terminal's own colours.
 
 #![expect(
     clippy::cast_possible_truncation,
@@ -33,8 +32,8 @@ use crate::{
     theme::Theme,
 };
 
-/// Width of the answer box: the longest input, the cursor after it, one
-/// cell of padding, and the two borders.
+/// Width of the answer box: the longest input, the cursor after it, one cell of padding, and the
+/// two borders.
 const INPUT_WIDTH: u16 = MAX_INPUT as u16 + 4;
 
 /// How the question on the practice screen is written.
@@ -43,8 +42,8 @@ pub enum QuestionSize {
     /// In the terminal's font, like everything else.
     #[default]
     Plain,
-    /// Drawn in a small pixel font, twice the height of the terminal's,
-    /// out of octant characters, where there is room for it.
+    /// Drawn in a small pixel font, twice the height of the terminal's, out of octant characters,
+    /// where there is room for it.
     Large,
 }
 
@@ -184,8 +183,7 @@ fn render_confirm_delete(app: &App, t: &Theme, frame: &mut Frame) {
     popup(" Delete history? ", lines, t.bad().bold(), t, frame);
 }
 
-/// A bordered box in the middle of the screen, just big enough for
-/// `lines`.
+/// A bordered box in the middle of the screen, just big enough for `lines`.
 fn popup(title: &str, lines: Vec<Line>, border: Style, t: &Theme, frame: &mut Frame) {
     let width = lines.iter().map(Line::width).max().unwrap_or(0) as u16 + 4;
     let height = lines.len() as u16 + 2;
@@ -217,12 +215,11 @@ fn render_status(session: &Session, t: &Theme, frame: &mut Frame, area: Rect) {
     frame.render_widget(score, area);
 }
 
-/// The question with the answer box beneath it, any correction below
-/// that, and key hints at the bottom.
+/// The question with the answer box beneath it, any correction below that, and key hints at the
+/// bottom.
 ///
-/// Nothing moves from one question to the next: the prompt has its row
-/// whether or not there is one, and the question has the rows of the
-/// tallest, with its math axis on the middle one.
+/// Nothing moves from one question to the next: the prompt has its row whether or not there is one,
+/// and the question has the rows of the tallest, with its math axis on the middle one.
 ///
 /// A `Large` question has twice the rows, where there are that many.
 fn render_practice(
@@ -247,9 +244,8 @@ fn render_practice(
     let text = session.problem.to_string();
     let grid = math::layout(&session.problem.expr()).grid;
     let style = t.base().bold();
-    // The height depends on the terminal alone, never on the question.
-    // On one too short for stacked notation, every question is one line
-    // of plain text.
+    // The height depends on the terminal alone, never on the question. On one too short for stacked
+    // notation, every question is one line of plain text.
     let fixed = PROMPT_HEIGHT + INPUT_HEIGHT + BELOW + 3 * SPACING;
     let large_height = drawn::ROWS * math::MAX_HEIGHT;
     let big = size == QuestionSize::Large && area.height >= fixed + large_height;
@@ -274,8 +270,8 @@ fn render_practice(
         frame.render_widget(Line::from(prompt).style(t.muted()).centered(), prompt_area);
     }
     let room = question_area.inner(Margin::new(2, 0));
-    // A question too wide to draw large, or with a character the drawn
-    // font lacks, is written at the usual size instead.
+    // A question too wide to draw large, or with a character the drawn font lacks, is written at
+    // the usual size instead.
     let picture = big
         .then(|| drawn::draw(&session.problem.expr()))
         .flatten()
@@ -305,11 +301,9 @@ fn render_practice(
 
 /// The answer box, with the terminal cursor just after what has been typed.
 ///
-/// Typing starts in the middle of the box, under the question, and
-/// runs to the right, so what has been typed stays where it is as more
-/// is added. Centring it instead would nudge every character sideways
-/// on each key. Only an answer too long for half the box moves left to
-/// make room.
+/// Typing starts in the middle of the box, under the question, and runs to the right, so what has
+/// been typed stays where it is as more is added. Centring it instead would nudge every character
+/// sideways on each key. Only an answer too long for half the box moves left to make room.
 fn render_input(input: &str, t: &Theme, frame: &mut Frame, area: Rect) {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
@@ -368,8 +362,8 @@ fn count(n: usize, noun: &str) -> String {
     format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
 }
 
-/// Formats time left as `m:ss`, rounding up so that the clock reads `0:00`
-/// only once time is actually up.
+/// Formats time left as `m:ss`, rounding up so that the clock reads `0:00` only once time is
+/// actually up.
 fn clock(remaining: Duration) -> String {
     let secs = remaining.as_secs() + u64::from(remaining.subsec_nanos() > 0);
     format!("{}:{:02}", secs / 60, secs % 60)
@@ -398,9 +392,9 @@ mod tests {
         "2026-11-13T10:00:00Z".parse().unwrap()
     }
 
-    /// Twenty sessions over as many days, in kinds whose details differ:
-    /// some have a times-table grid, some skills, some neither. Kinds
-    /// take very different times, so their charts have different scales.
+    /// Twenty sessions over as many days, in kinds whose details differ: some have a times-table
+    /// grid, some skills, some neither. Kinds take very different times, so their charts have
+    /// different scales.
     fn history() -> History {
         let mut config = Config::default();
         config.problems.kinds = vec![
@@ -479,8 +473,8 @@ mod tests {
         app
     }
 
-    /// Every screen, at sizes from nothing up, draws without panicking:
-    /// a terminal can be resized to anything at any moment.
+    /// Every screen, at sizes from nothing up, draws without panicking: a terminal can be resized
+    /// to anything at any moment.
     #[test]
     fn every_screen_draws_at_any_size() {
         let mut help = app();
@@ -519,8 +513,8 @@ mod tests {
         }
     }
 
-    /// The speed chart sits in the same place whichever kind is selected,
-    /// though their times, skills and grids all differ.
+    /// The speed chart sits in the same place whichever kind is selected, though their times,
+    /// skills and grids all differ.
     #[test]
     fn chart_stays_put_between_kinds() {
         // The corner of the axes: the last `└` on screen that starts a line.
@@ -559,8 +553,8 @@ mod tests {
         row_of(&screen, "2 damaged lines skipped");
     }
 
-    /// The weak spots list names skills as well as single questions, and
-    /// its details start their table on the same row for either.
+    /// The weak spots list names skills as well as single questions, and its details start their
+    /// table on the same row for either.
     #[test]
     fn weak_spot_details_keep_their_shape() {
         let app = dashboard('4', 0);

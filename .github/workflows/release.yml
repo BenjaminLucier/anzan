@@ -2,18 +2,17 @@ name: Release
 
 # release-plz on every push to main (see CONTRIBUTING.md, "Releasing"):
 #
-# - `release-pr` opens or updates the release PR: the version bump in
-#   Cargo.toml and Cargo.lock, and the CHANGELOG.md section.
-# - `release` does nothing until that PR is merged. Then it publishes the
-#   crate to crates.io, tags the commit and creates a draft GitHub Release.
-#   The binaries build into the draft, which is published only once they are
-#   all up, and the Homebrew tap is updated last.
+# - `release-pr` opens or updates the release PR: the version bump in Cargo.toml and Cargo.lock, and
+#   the CHANGELOG.md section.
+# - `release` does nothing until that PR is merged. Then it publishes the crate to crates.io, tags
+#   the commit and creates a draft GitHub Release. The binaries build into the draft, which is
+#   published only once they are all up, and the Homebrew tap is updated last.
 #
-# Everything runs in this one workflow: a tag or release created with
-# GITHUB_TOKEN doesn't trigger other workflows.
+# Everything runs in this one workflow: a tag or release created with GITHUB_TOKEN doesn't trigger
+# other workflows.
 #
-# The crates.io trusted publisher names this file and the `release`
-# environment, which only deploys from main.
+# The crates.io trusted publisher names this file and the `release` environment, which only deploys
+# from main.
 
 on:
   push:
@@ -25,8 +24,8 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Uses RELEASE_TOKEN (a fine-grained PAT or GitHub App token) instead of
-  # GITHUB_TOKEN so that CI runs on the PR it opens.
+  # Uses RELEASE_TOKEN (a fine-grained PAT or GitHub App token) instead of GITHUB_TOKEN so that CI
+  # runs on the PR it opens.
   release-pr:
     name: Release PR
     runs-on: ubuntu-latest
@@ -51,8 +50,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
 
-  # Publishes a version that isn't on crates.io yet, with trusted publishing
-  # (no stored registry token), tags it and creates the draft release.
+  # Publishes a version that isn't on crates.io yet, with trusted publishing (no stored registry
+  # token), tags it and creates the draft release.
   release:
     name: Release
     runs-on: ubuntu-latest
@@ -96,8 +95,8 @@ jobs:
           version=$(jq -r '.[0].version' <<<"$RELEASES")
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      # A draft release doesn't create its tag, and the uploads need one.
-      # release-plz pushes the tag itself; this only covers it if it didn't.
+      # A draft release doesn't create its tag, and the uploads need one. release-plz pushes the tag
+      # itself; this only covers it if it didn't.
       - name: Make sure the tag exists
         if: steps.release-plz.outputs.releases_created == 'true'
         env:
@@ -129,8 +128,8 @@ jobs:
             os: macos-latest
           - target: x86_64-apple-darwin
             os: macos-latest
-          # Native runners for each architecture, so no cross toolchain is
-          # needed; Rust bundles musl, making the binaries fully static.
+          # Native runners for each architecture, so no cross toolchain is needed; Rust bundles
+          # musl, making the binaries fully static.
           - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
           - target: aarch64-unknown-linux-musl
@@ -152,8 +151,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
-      # So the binary runs without the Visual C++ Redistributable. (Your code
-      # is compiled by your own rustc, which needs the MSVC tools anyway.)
+      # So the binary runs without the Visual C++ Redistributable. (Your code is compiled by your
+      # own rustc, which needs the MSVC tools anyway.)
       - name: Link the C runtime statically on Windows
         if: runner.os == 'Windows'
         shell: bash
@@ -169,9 +168,8 @@ jobs:
           include: LICENSE-APACHE,LICENSE-MIT,README.md
           checksum: sha256
           profile: dist
-          # Every target builds on a runner of its own architecture, so plain
-          # cargo works. The default picks `cross` for some targets, and cross
-          # assumes an x86_64 host.
+          # Every target builds on a runner of its own architecture, so plain cargo works. The
+          # default picks `cross` for some targets, and cross assumes an x86_64 host.
           build-tool: cargo
           locked: true
           token: ${{ secrets.GITHUB_TOKEN }}

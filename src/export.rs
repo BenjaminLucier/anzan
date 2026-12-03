@@ -7,8 +7,8 @@ use serde::Serialize;
 
 use crate::store::{Attempt, SessionRecord};
 
-/// The columns of an exported attempt. Problem-specific operands are left
-/// out, since they differ between kinds of problem; `question` shows them.
+/// The columns of an exported attempt. Problem-specific operands are left out, since they differ
+/// between kinds of problem; `question` shows them.
 #[derive(Serialize)]
 struct AttemptRow<'a> {
     ts: String,

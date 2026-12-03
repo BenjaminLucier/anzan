@@ -1,6 +1,6 @@
-//! The statistics dashboard: lists on the left, and on the right the
-//! details of whatever is selected in the focused list. What it shows is
-//! a [`Report`]; this is only where the reader is looking.
+//! The statistics dashboard: lists on the left, and on the right the details of whatever is
+//! selected in the focused list. What it shows is a [`Report`]; this is only where the reader is
+//! looking.
 
 use crate::stats::report::Report;
 
@@ -85,8 +85,8 @@ impl Dashboard {
         }
     }
 
-    /// How many rows the details of the selection can scroll through:
-    /// the attempts of the selected session or weak spot.
+    /// How many rows the details of the selection can scroll through: the attempts of the selected
+    /// session or weak spot.
     fn detail_rows(&self) -> usize {
         let report = &self.report;
         let selected = self.selected(self.focus);
@@ -112,8 +112,8 @@ impl Dashboard {
         self.scroll = 0;
     }
 
-    /// Scrolls the details pane down (`true`) or up by `rows`, never past
-    /// its last row, so that scrolling back takes effect at once.
+    /// Scrolls the details pane down (`true`) or up by `rows`, never past its last row, so that
+    /// scrolling back takes effect at once.
     pub fn scroll(&mut self, down: bool, rows: usize) {
         let last = self.detail_rows().saturating_sub(1);
         self.scroll = if down {

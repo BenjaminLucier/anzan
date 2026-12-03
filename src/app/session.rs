@@ -16,8 +16,8 @@ use crate::{
     store::{Attempt, Record, SessionRecord},
 };
 
-/// The longest answer the input accepts. Any answer we ask for fits easily,
-/// even a prime factorization written out in full.
+/// The longest answer the input accepts. Any answer we ask for fits easily, even a prime
+/// factorization written out in full.
 pub const MAX_INPUT: usize = 20;
 
 /// A moment known on both clocks, for turning an `Instant` into a timestamp.
@@ -47,13 +47,12 @@ pub struct Summary {
     /// Average time per correct answer over the whole session.
     pub time_per_answer: Option<Duration>,
     pub mode: Mode,
-    /// The best score before this one among finished sessions with the
-    /// same settings, if there were any.
+    /// The best score before this one among finished sessions with the same settings, if there were
+    /// any.
     pub previous_best: Option<u32>,
 }
 
-/// The previous question, shown after a wrong answer or a skip so the
-/// right answer can sink in.
+/// The previous question, shown after a wrong answer or a skip so the right answer can sink in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Correction {
     pub question: String,
@@ -96,8 +95,8 @@ impl Session {
         epoch: Epoch,
         now: Instant,
     ) -> Self {
-        // Not from `rng`, which `ANZAN_SEED` can fix: every session needs an
-        // id of its own even when the questions repeat.
+        // Not from `rng`, which `ANZAN_SEED` can fix: every session needs an id of its own even
+        // when the questions repeat.
         let id = format!("{:016x}", rand::random::<u64>());
         let settings = config.problems.clone();
         let duration = config.session.duration();
@@ -151,8 +150,8 @@ impl Session {
         }
     }
 
-    /// Adds a character to the input. With auto-submit, the answer is
-    /// checked after every keystroke, so a correct one moves on at once.
+    /// Adds a character to the input. With auto-submit, the answer is checked after every
+    /// keystroke, so a correct one moves on at once.
     pub fn type_char(&mut self, c: char, now: Instant, out: &mut Journal) {
         // Input stays ASCII, so its length in bytes is its width on screen.
         let allowed = c.is_ascii_graphic() || (c == ' ' && !self.input.is_empty());
@@ -166,8 +165,8 @@ impl Session {
         }
     }
 
-    /// Hands in what has been typed, right or wrong. Does nothing if
-    /// nothing has been typed, so a stray Enter costs nothing.
+    /// Hands in what has been typed, right or wrong. Does nothing if nothing has been typed, so a
+    /// stray Enter costs nothing.
     pub fn submit_answer(&mut self, now: Instant, out: &mut Journal) {
         if self.input.trim().is_empty() {
             return;
@@ -197,8 +196,7 @@ impl Session {
         self.next_problem(now);
     }
 
-    /// How many problems have been answered, rightly or wrongly, or
-    /// skipped.
+    /// How many problems have been answered, rightly or wrongly, or skipped.
     pub fn attempts(&self) -> u32 {
         self.score + self.wrong + self.skipped
     }

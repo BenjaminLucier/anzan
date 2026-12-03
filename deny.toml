@@ -1,5 +1,4 @@
-# cargo-deny: https://embarkstudios.github.io/cargo-deny/
-# Run locally with `cargo deny check`.
+# cargo-deny: https://embarkstudios.github.io/cargo-deny/ Run locally with `cargo deny check`.
 
 [graph]
 # Only the platforms we ship binaries for.

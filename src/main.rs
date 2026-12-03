@@ -38,10 +38,9 @@ fn main() -> Result<()> {
     }
 }
 
-/// Random unless `$ANZAN_SEED` is set, in which case the same seed asks
-/// the same questions in the same order (given the same settings and
-/// history). Used to record the README's demo, and handy for reproducing
-/// a bug.
+/// Random unless `$ANZAN_SEED` is set, in which case the same seed asks the same questions in the
+/// same order (given the same settings and history). Used to record the README's demo, and handy
+/// for reproducing a bug.
 fn rng() -> Result<StdRng> {
     match std::env::var("ANZAN_SEED") {
         Ok(seed) => {
@@ -84,9 +83,8 @@ fn practice(config: Config, config_path: &Path, start: bool) -> Result<()> {
     ratatui::run(|terminal| run(terminal, app, &store, size))
 }
 
-/// Redraws after every key, and on each whole second while the clock runs.
-/// Saves whatever the app records as soon as it is recorded, and deletes
-/// the history when the app says to.
+/// Redraws after every key, and on each whole second while the clock runs. Saves whatever the app
+/// records as soon as it is recorded, and deletes the history when the app says to.
 fn run(
     terminal: &mut DefaultTerminal,
     mut app: App,
@@ -108,9 +106,9 @@ fn run(
     save(&mut app, store)
 }
 
-/// How to write the question in this terminal. A large question is
-/// drawn out of octants, which a terminal shows only if its font has
-/// them or it draws block characters itself, as Ghostty and Kitty do.
+/// How to write the question in this terminal. A large question is drawn out of octants, which a
+/// terminal shows only if its font has them or it draws block characters itself, as Ghostty and
+/// Kitty do.
 fn question_size(wanted: Question) -> QuestionSize {
     let draws_octants = || {
         let is = |name: &str, value: &str| std::env::var(name).is_ok_and(|v| v.contains(value));
@@ -144,8 +142,8 @@ fn tilde(path: &Path) -> String {
     }
 }
 
-/// Every theme, and which one the config chooses. Asks the terminal for
-/// its background only when the choice depends on it.
+/// Every theme, and which one the config chooses. Asks the terminal for its background only when
+/// the choice depends on it.
 fn themes(config: &Config, config_path: &Path) -> Result<(Vec<Theme>, usize)> {
     let truecolor =
         std::env::var("COLORTERM").is_ok_and(|v| v.contains("truecolor") || v.contains("24bit"));

@@ -1,10 +1,8 @@
-//! The application: which screen is showing, and how it responds to keys
-//! and time.
+//! The application: which screen is showing, and how it responds to keys and time.
 //!
-//! Nothing here draws anything or touches files. Methods take the current
-//! time as an argument rather than reading the clock, so tests can control
-//! time. What should be saved is queued as records, which the caller drains
-//! and writes to the store.
+//! Nothing here draws anything or touches files. Methods take the current time as an argument
+//! rather than reading the clock, so tests can control time. What should be saved is queued as
+//! records, which the caller drains and writes to the store.
 
 mod dashboard;
 mod menu;
@@ -32,8 +30,7 @@ use crate::{
 /// Rows the details pane scrolls by.
 const PAGE: usize = 10;
 
-/// Changes waiting to be made to the store, and the history as it will
-/// be once they are.
+/// Changes waiting to be made to the store, and the history as it will be once they are.
 #[derive(Debug, Default)]
 pub struct Journal {
     pending: Vec<Change>,
@@ -74,8 +71,8 @@ pub enum Screen {
 }
 
 pub struct App {
-    /// Settings for the next session: the config file, overridden by
-    /// command-line flags and then by changes made in the menu.
+    /// Settings for the next session: the config file, overridden by command-line flags and then by
+    /// changes made in the menu.
     pub config: Config,
     /// The settings as the app started, for `r` to go back to.
     initial: Config,
@@ -135,8 +132,8 @@ impl App {
         &self.themes[self.theme]
     }
 
-    /// Undoes every change made in the menu, theme included, going back
-    /// to the config file and command-line flags.
+    /// Undoes every change made in the menu, theme included, going back to the config file and
+    /// command-line flags.
     pub fn reset(&mut self) {
         self.config = self.initial.clone();
         self.theme = self.initial_theme;
@@ -167,8 +164,7 @@ impl App {
         self
     }
 
-    /// Takes the changes queued since the last call, for the caller to
-    /// make to the store.
+    /// Takes the changes queued since the last call, for the caller to make to the store.
     pub fn drain_changes(&mut self) -> impl Iterator<Item = Change> + '_ {
         self.journal.pending.drain(..)
     }
@@ -182,8 +178,7 @@ impl App {
         }
     }
 
-    /// How long until something on screen changes with time, or `None` if
-    /// nothing will.
+    /// How long until something on screen changes with time, or `None` if nothing will.
     pub fn until_next_tick(&self) -> Option<Duration> {
         match &self.screen {
             Screen::Practice(session) => Some(session.until_next_tick()),
@@ -198,8 +193,8 @@ impl App {
         let practising = matches!(self.screen, Screen::Practice(_));
         self.tick(now);
         if practising && !matches!(self.screen, Screen::Practice(_)) {
-            // Time ran out before this key arrived. It belongs to the old
-            // screen, so it must not act on the new one.
+            // Time ran out before this key arrived. It belongs to the old screen, so it must not
+            // act on the new one.
             return;
         }
         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
@@ -323,9 +318,8 @@ impl App {
         self.screen = Screen::Dashboard(Dashboard::new(report));
     }
 
-    /// Ends the session being practised, if there is one, and records
-    /// it. A session left before anything was answered or skipped is
-    /// not recorded: nothing happened in it.
+    /// Ends the session being practised, if there is one, and records it. A session left before
+    /// anything was answered or skipped is not recorded: nothing happened in it.
     fn end_session(&mut self, now: Instant, completed: bool) {
         if let Screen::Practice(session) = &self.screen {
             let record = session.record(now, completed);
@@ -353,8 +347,7 @@ mod tests {
 
     const DURATION: Duration = Duration::from_secs(120);
 
-    /// Never right: no default problem has a negative answer, and no prefix of
-    /// it is a number.
+    /// Never right: no default problem has a negative answer, and no prefix of it is a number.
     const WRONG: &str = "-1";
 
     /// An app that started at the returned instant.
@@ -894,8 +887,7 @@ mod tests {
         assert!(app.overlay.is_none());
     }
 
-    /// An app on the dashboard after a session with one answer, with
-    /// everything so far saved.
+    /// An app on the dashboard after a session with one answer, with everything so far saved.
     fn practised_app() -> (App, Instant) {
         let (mut app, t0) = new_app();
         let answer = session(&app).problem.answer().to_string();

@@ -1,5 +1,5 @@
-//! Mathematical notation for questions: just enough structure to draw
-//! powers, fractions and roots properly instead of as `^`, `/` and `sqrt`.
+//! Mathematical notation for questions: just enough structure to draw powers, fractions and roots
+//! properly instead of as `^`, `/` and `sqrt`.
 
 use std::fmt;
 

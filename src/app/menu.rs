@@ -1,7 +1,6 @@
 //! The menu: settings for the next session, changed in place.
 //!
-//! Changes apply to this run of the program only. The config file is
-//! never written.
+//! Changes apply to this run of the program only. The config file is never written.
 
 use crate::{
     config::Config,
@@ -77,8 +76,7 @@ impl Menu {
         Panel::all().nth(self.panel).expect("panel in range")
     }
 
-    /// The selected row of the focused panel. In the mode panel, that is
-    /// always the mode in effect.
+    /// The selected row of the focused panel. In the mode panel, that is always the mode in effect.
     pub fn selected(&self, config: &Config) -> Item {
         match self.panel() {
             Panel::Mode => Item::Mode(config.session.mode),
@@ -105,9 +103,8 @@ impl Menu {
         }
     }
 
-    /// Moves the selection up (`true`) or down within the panel. In the
-    /// mode panel, moving chooses the mode, passing over the custom mode
-    /// unless the config sets it.
+    /// Moves the selection up (`true`) or down within the panel. In the mode panel, moving chooses
+    /// the mode, passing over the custom mode unless the config sets it.
     pub fn step(&mut self, config: &mut Config, up: bool) {
         if self.panel() == Panel::Mode {
             let modes: Vec<Mode> = Mode::ALL
@@ -156,8 +153,8 @@ impl Menu {
     }
 }
 
-/// Turns on every kind in `group`, or if they are all on already, turns
-/// them all off, unless that would leave none.
+/// Turns on every kind in `group`, or if they are all on already, turns them all off, unless that
+/// would leave none.
 fn toggle_group(kinds: &mut Vec<Kind>, group: Group) {
     if group.kinds().all(|k| kinds.contains(&k)) {
         if kinds.iter().any(|k| k.group() != group) {
@@ -285,8 +282,8 @@ mod tests {
         let mut kinds = Kind::CORE.to_vec();
         toggle_group(&mut kinds, Group::Powers);
         assert!(Group::Powers.kinds().all(|k| kinds.contains(&k)));
-        // The core kinds are only part of Arithmetic, so the first toggle
-        // completes the group and the second clears it.
+        // The core kinds are only part of Arithmetic, so the first toggle completes the group and
+        // the second clears it.
         toggle_group(&mut kinds, Group::Arithmetic);
         assert!(kinds.contains(&Kind::LongMul));
         toggle_group(&mut kinds, Group::Arithmetic);

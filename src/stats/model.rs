@@ -1,14 +1,12 @@
 //! How much each skill is a struggle, learned from history.
 //!
-//! Every attempt gets a struggle score: the log of how much slower it was
-//! than the usual time for problems of its kind and size, plus penalties
-//! for a wrong answer, a skip or backspaces. 0 is a typical attempt; ln 2 ≈ 0.7 took twice as
-//! long. A skill's score is the average over the attempts that exercised
-//! it, with recent attempts counting for more, pulled toward the overall
-//! average when there are few attempts so one slip does not dominate.
+//! Every attempt gets a struggle score: the log of how much slower it was than the usual time for
+//! problems of its kind and size, plus penalties for a wrong answer, a skip or backspaces. 0 is a
+//! typical attempt; ln 2 ≈ 0.7 took twice as long. A skill's score is the average over the attempts
+//! that exercised it, with recent attempts counting for more, pulled toward the overall average
+//! when there are few attempts so one slip does not dominate.
 //!
-//! Everything is recomputed from the raw history, so changing `[scoring]`
-//! rescores the past too.
+//! Everything is recomputed from the raw history, so changing `[scoring]` rescores the past too.
 
 #![expect(
     clippy::cast_precision_loss,
@@ -36,14 +34,13 @@ pub struct Scoring {
     pub skip: f64,
     /// Added for each backspace.
     pub edit: f64,
-    /// Compare times only between attempts handed in the same way, since
-    /// pressing Enter takes time of its own.
+    /// Compare times only between attempts handed in the same way, since pressing Enter takes time
+    /// of its own.
     pub by_submit: bool,
-    /// How many attempts' worth of the overall average a skill starts
-    /// with: higher trusts a few attempts less.
+    /// How many attempts' worth of the overall average a skill starts with: higher trusts a few
+    /// attempts less.
     pub prior: f64,
-    /// Days for an attempt's weight to halve. 0 keeps every attempt at
-    /// full weight.
+    /// Days for an attempt's weight to halve. 0 keeps every attempt at full weight.
     pub half_life: f64,
 }
 
@@ -70,9 +67,8 @@ impl Scoring {
     }
 }
 
-/// The usual time for a correct answer: the median for each kind of
-/// problem, and within a kind for each size of problem, separately for
-/// each way of submitting unless `by_submit` is off.
+/// The usual time for a correct answer: the median for each kind of problem, and within a kind for
+/// each size of problem, separately for each way of submitting unless `by_submit` is off.
 #[derive(Debug, Default)]
 pub struct Baselines {
     kinds: HashMap<(Kind, Option<Submit>), f64>,
@@ -108,16 +104,15 @@ impl Baselines {
         }
     }
 
-    /// The usual time in milliseconds for `kind` handed in with `submit`,
-    /// if any have been answered correctly.
+    /// The usual time in milliseconds for `kind` handed in with `submit`, if any have been answered
+    /// correctly.
     pub fn median(&self, kind: Kind, submit: Submit) -> Option<f64> {
         let key = (kind, self.by_submit.then_some(submit));
         self.kinds.get(&key).copied()
     }
 
-    /// The usual time for a problem like `problem`: of its kind and, once
-    /// enough of them have been answered, its size. Without that, 12 × 97
-    /// would always look like a struggle next to 2 × 3.
+    /// The usual time for a problem like `problem`: of its kind and, once enough of them have been
+    /// answered, its size. Without that, 12 × 97 would always look like a struggle next to 2 × 3.
     pub fn usual(&self, problem: &Problem, submit: Submit) -> Option<f64> {
         let (kind, submit_key) = (problem.kind(), self.by_submit.then_some(submit));
         Size::of(problem)
@@ -136,8 +131,8 @@ pub fn median(values: &mut [u64]) -> f64 {
     }
 }
 
-/// How much of a struggle one attempt was. A miss never scores as fast,
-/// however quickly it was given.
+/// How much of a struggle one attempt was. A miss never scores as fast, however quickly it was
+/// given.
 pub fn struggle(attempt: &Attempt, baseline_ms: f64, scoring: &Scoring) -> f64 {
     let time = (attempt.ms.max(1) as f64 / baseline_ms.max(1.0)).ln();
     let (time, miss) = match (attempt.correct, attempt.skipped) {
@@ -167,16 +162,15 @@ impl Tally {
 /// What the model knows about one skill.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Skill {
-    /// Average struggle, pulled toward the overall average when attempts
-    /// are few. Higher is weaker.
+    /// Average struggle, pulled toward the overall average when attempts are few. Higher is weaker.
     pub score: f64,
     /// Attempts that exercised it.
     pub count: u32,
 }
 
 impl Skill {
-    /// How much more effort it takes than the `overall` average: 1.5 is
-    /// half as much again, and below 1 is a strength.
+    /// How much more effort it takes than the `overall` average: 1.5 is half as much again, and
+    /// below 1 is a strength.
     pub fn factor(&self, overall: f64) -> f64 {
         (self.score - overall).exp()
     }
@@ -210,8 +204,8 @@ impl SkillModel {
         model
     }
 
-    /// Learns from one more attempt, such as one just made. The usual
-    /// times stay as they were when the model was built.
+    /// Learns from one more attempt, such as one just made. The usual times stay as they were when
+    /// the model was built.
     pub fn observe(&mut self, a: &Attempt) {
         let kind = a.problem.kind();
         let score = self.struggle(a);
@@ -223,9 +217,8 @@ impl SkillModel {
         }
     }
 
-    /// How much of a struggle `a` was, against the usual times this model
-    /// was built with. An attempt with nothing to compare against is
-    /// typical.
+    /// How much of a struggle `a` was, against the usual times this model was built with. An
+    /// attempt with nothing to compare against is typical.
     pub fn struggle(&self, a: &Attempt) -> f64 {
         let baseline = self
             .baselines
@@ -251,8 +244,8 @@ impl SkillModel {
         self.skill(self.kinds.get(&kind))
     }
 
-    /// How hard `problem` is likely to be: the average over its features,
-    /// so a new problem made of weak facts scores as weak.
+    /// How hard `problem` is likely to be: the average over its features, so a new problem made of
+    /// weak facts scores as weak.
     pub fn problem(&self, problem: &Problem) -> f64 {
         let features = features(problem);
         features.iter().map(|f| self.feature(f).score).sum::<f64>() / features.len() as f64

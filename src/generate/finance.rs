@@ -46,8 +46,7 @@ const AMOUNTS: [i64; 8] = [
 const PRINCIPALS: [i64; 3] = [100, 1_000, 10_000];
 
 impl Finance {
-    /// "150 bp as a percentage", "0.25% in basis points", or "35 bp of
-    /// 1,000,000".
+    /// "150 bp as a percentage", "0.25% in basis points", or "35 bp of 1,000,000".
     pub fn basis_points(&self, rng: &mut impl Rng) -> Problem {
         let bp = self.bps.sample(rng);
         let (to, amount) = match rng.random_range(0..3) {

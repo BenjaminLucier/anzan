@@ -30,8 +30,8 @@ impl Default for NumberTheory {
     }
 }
 
-/// Tries before giving up on a constraint, so impossible settings cannot
-/// hang. Validation makes sure it is never reached.
+/// Tries before giving up on a constraint, so impossible settings cannot hang. Validation makes
+/// sure it is never reached.
 const TRIES: usize = 10_000;
 
 impl NumberTheory {
@@ -46,9 +46,8 @@ impl NumberTheory {
         Problem::Divisible { n, d }
     }
 
-    /// "Is n prime?", with even odds of yes and no. Composites divisible by
-    /// 2 or 5 are given away by their last digit, so they are left out
-    /// when the range has others.
+    /// "Is n prime?", with even odds of yes and no. Composites divisible by 2 or 5 are given away
+    /// by their last digit, so they are left out when the range has others.
     pub fn is_prime(&self, rng: &mut impl Rng) -> Problem {
         let want = rng.random_bool(0.5);
         let tricky =

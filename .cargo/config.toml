@@ -1,9 +1,8 @@
-# `cargo run` (and `cargo test`) keep their config and history in
-# target/dev, so trying things out never touches your real practice
-# history in ~/.config/anzan and ~/.local/share/anzan.
+# `cargo run` (and `cargo test`) keep their config and history in target/dev, so trying things out
+# never touches your real practice history in ~/.config/anzan and ~/.local/share/anzan.
 #
-# Variables already set in the environment win, so for a dev build on your
-# real history, either run the binary outside cargo:
+# Variables already set in the environment win, so for a dev build on your real history, either run
+# the binary outside cargo:
 #
 #     cargo build --release && target/release/anzan
 #

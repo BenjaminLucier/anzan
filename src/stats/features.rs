@@ -1,8 +1,7 @@
 //! What a problem exercises: the skills an attempt says something about.
 //!
-//! Features are derived from a problem's operands whenever history is
-//! loaded rather than stored with it, so they can be improved later
-//! without rewriting any history.
+//! Features are derived from a problem's operands whenever history is loaded rather than stored
+//! with it, so they can be improved later without rewriting any history.
 
 use std::fmt;
 
@@ -10,24 +9,23 @@ use crate::problem::{Op, Problem};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Feature {
-    /// This exact question, with the operands of `+` and `×` in order, so
-    /// 7 × 38 and 38 × 7 count as the same item.
+    /// This exact question, with the operands of `+` and `×` in order, so 7 × 38 and 38 × 7 count
+    /// as the same item.
     Item(Problem),
-    /// A single-digit multiplication fact used along the way, smaller digit
-    /// first. 47 × 8 uses 4 × 8 and 7 × 8. Facts with 0 or 1 are left out.
+    /// A single-digit multiplication fact used along the way, smaller digit first. 47 × 8 uses 4 ×
+    /// 8 and 7 × 8. Facts with 0 or 1 are left out.
     Fact(u8, u8),
     /// The number of carries in an addition.
     Carries(u8),
     /// The number of borrows in a subtraction.
     Borrows(u8),
-    /// The last digits of the two numbers in an addition, smaller first:
-    /// 47 + 38 adds 7 and 8.
+    /// The last digits of the two numbers in an addition, smaller first: 47 + 38 adds 7 and 8.
     UnitsAdded(u8, u8),
-    /// The last digits in a subtraction, of what is taken from and then
-    /// of what is taken: 85 − 38 takes 8 from 5, which needs a borrow.
+    /// The last digits in a subtraction, of what is taken from and then of what is taken: 85 − 38
+    /// takes 8 from 5, which needs a borrow.
     UnitsTaken(u8, u8),
-    /// Multiplying by this number, from 2 to 12: its times table, and
-    /// the same table stretched, as in 7 × 38.
+    /// Multiplying by this number, from 2 to 12: its times table, and the same table stretched, as
+    /// in 7 × 38.
     Times(u8),
     /// Dividing by this number, from 2 to 12.
     DividedBy(u8),
@@ -39,8 +37,8 @@ pub enum Feature {
     Trick(Trick),
 }
 
-/// A shape of question that people answer with a shortcut rather than
-/// head on. Being slow at one usually means not using the shortcut.
+/// A shape of question that people answer with a shortcut rather than head on. Being slow at one
+/// usually means not using the shortcut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Trick {
     /// 47 + 29: adding a number that ends in 8 or 9.
@@ -57,8 +55,7 @@ pub enum Trick {
     RoundFactor,
     /// 16 × 35: an even number times one that ends in 5.
     DoubleAndHalve,
-    /// 47 × 53: two numbers the same distance either side of an easy
-    /// square.
+    /// 47 × 53: two numbers the same distance either side of an easy square.
     DifferenceOfSquares,
     /// 35²: squaring a number that ends in 5.
     SquareEndingInFive,
@@ -255,17 +252,15 @@ pub fn tricks(problem: &Problem) -> Vec<Trick> {
     out
 }
 
-/// How long the numbers in an arithmetic problem are, as digit counts.
-/// Problems of one kind and size are about as hard as each other, so
-/// times are compared within a size: 12 × 97 against other two-digit by
-/// two-digit products, not against 2 × 3.
+/// How long the numbers in an arithmetic problem are, as digit counts. Problems of one kind and
+/// size are about as hard as each other, so times are compared within a size: 12 × 97 against other
+/// two-digit by two-digit products, not against 2 × 3.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Size(pub u8, pub u8);
 
 impl Size {
-    /// The size of `problem`, if it is arithmetic: the longer operand
-    /// first for `+` and `×`, what is taken from and what is taken for
-    /// `−`, and the answer and the divisor for `÷`.
+    /// The size of `problem`, if it is arithmetic: the longer operand first for `+` and `×`, what
+    /// is taken from and what is taken for `−`, and the answer and the divisor for `÷`.
     pub fn of(problem: &Problem) -> Option<Self> {
         #[expect(
             clippy::cast_possible_truncation,
@@ -282,8 +277,7 @@ impl Size {
     }
 }
 
-/// `problem` with the operands of commutative operations in ascending
-/// order.
+/// `problem` with the operands of commutative operations in ascending order.
 pub fn canonical(problem: &Problem) -> Problem {
     match *problem {
         Problem::Add { lhs, rhs } => Problem::Add {
@@ -420,8 +414,7 @@ mod tests {
         );
     }
 
-    /// Each trick, with questions that invite it and near misses that do
-    /// not.
+    /// Each trick, with questions that invite it and near misses that do not.
     #[test]
     fn tricks_are_recognised() {
         let add = |lhs, rhs| Problem::Add { lhs, rhs };

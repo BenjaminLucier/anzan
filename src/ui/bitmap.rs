@@ -1,15 +1,12 @@
-//! Monochrome bitmaps, such as the kanji, and a widget that draws one
-//! as large as fits.
+//! Monochrome bitmaps, such as the kanji, and a widget that draws one as large as fits.
 //!
-//! A terminal has no font sizes, so big text is drawn out of block
-//! characters. Terminal cells are about twice as tall as they are wide,
-//! which gives three useful scales:
+//! A terminal has no font sizes, so big text is drawn out of block characters. Terminal cells are
+//! about twice as tall as they are wide, which gives three useful scales:
 //!
-//! - `Large`: each pixel is two cells side by side, `██`, so pixels are
-//!   square.
+//! - `Large`: each pixel is two cells side by side, `██`, so pixels are square.
 //! - `Medium`: each pixel is one cell, so pixels are tall and narrow.
-//! - `Small`: each cell holds two pixels, one above the other, using the
-//!   half blocks `▀` and `▄`, so pixels are square again.
+//! - `Small`: each cell holds two pixels, one above the other, using the half blocks `▀` and `▄`,
+//!   so pixels are square again.
 
 #![expect(
     clippy::cast_possible_truncation,
@@ -39,8 +36,8 @@ impl Bitmap {
         }
     }
 
-    /// Lays glyphs out left to right, `gap` pixels apart, aligned at the
-    /// top. Each glyph is rows of `#` (on) and `.` (off).
+    /// Lays glyphs out left to right, `gap` pixels apart, aligned at the top. Each glyph is rows of
+    /// `#` (on) and `.` (off).
     pub fn from_glyphs<'a>(glyphs: impl IntoIterator<Item = &'a [&'a str]>, gap: usize) -> Self {
         let glyphs: Vec<_> = glyphs.into_iter().collect();
         let width =
@@ -69,8 +66,7 @@ impl Bitmap {
         self.height
     }
 
-    /// Copies the pixels that are on in `other`, with its top left corner
-    /// at `(x, y)`. It must fit.
+    /// Copies the pixels that are on in `other`, with its top left corner at `(x, y)`. It must fit.
     pub fn blit(&mut self, other: &Bitmap, x: usize, y: usize) {
         for oy in 0..other.height {
             for ox in 0..other.width {
@@ -126,8 +122,7 @@ impl Scale {
     }
 }
 
-/// A bitmap drawn at the largest scale that fits, or ordinary text if
-/// even the smallest does not.
+/// A bitmap drawn at the largest scale that fits, or ordinary text if even the smallest does not.
 pub struct BigText<'a> {
     text: &'a str,
     bitmap: Option<Bitmap>,
@@ -150,8 +145,8 @@ impl<'a> BigText<'a> {
         self
     }
 
-    /// The scale it would be drawn at in `area`, and the cells it would
-    /// take up. `None` means it would be drawn as ordinary text.
+    /// The scale it would be drawn at in `area`, and the cells it would take up. `None` means it
+    /// would be drawn as ordinary text.
     pub fn fit(&self, area: Size) -> Option<(Scale, Size)> {
         let bitmap = self.bitmap.as_ref()?;
         self.scales

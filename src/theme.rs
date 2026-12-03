@@ -8,8 +8,7 @@
 //! <https://github.com/tinted-theming/schemes>, so any of those can be
 //! dropped into the themes folder as a `.yaml` file.
 //!
-//! The palettes bundled here, and their licenses, are listed in
-//! `THEMES.md`.
+//! The palettes bundled here, and their licenses, are listed in `THEMES.md`.
 
 use std::{fs, path::Path};
 
@@ -27,8 +26,8 @@ pub struct Theme {
     pub name: String,
     /// `None` uses the terminal's own colours.
     palette: Option<Palette>,
-    /// Whether the terminal shows 24-bit colour. Without it, palette
-    /// colours are rounded to the nearest of the standard 256.
+    /// Whether the terminal shows 24-bit colour. Without it, palette colours are rounded to the
+    /// nearest of the standard 256.
     truecolor: bool,
 }
 
@@ -138,9 +137,9 @@ impl Theme {
         self.fg(0xC, Style::new().fg(Color::Cyan))
     }
 
-    /// Five steps from easier than average, through average, to harder:
-    /// a cool colour fading to neutral, then warming up. The steps
-    /// between are mixed from the palette, so every theme has its own.
+    /// Five steps from easier than average, through average, to harder: a cool colour fading to
+    /// neutral, then warming up. The steps between are mixed from the palette, so every theme has
+    /// its own.
     pub fn heat(&self, level: usize) -> Style {
         const COOL: usize = 0xD;
         const NEUTRAL: usize = 3;
@@ -181,8 +180,7 @@ fn luminance(rgb: u32) -> f64 {
     0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
 }
 
-/// The closest colour in the xterm 256-colour palette: its 6×6×6 cube or
-/// its grey ramp.
+/// The closest colour in the xterm 256-colour palette: its 6×6×6 cube or its grey ramp.
 fn nearest_256(r: u8, g: u8, b: u8) -> u8 {
     const LEVELS: [u8; 6] = [0, 95, 135, 175, 215, 255];
     let step = |c: u8| {
@@ -210,14 +208,12 @@ fn nearest_256(r: u8, g: u8, b: u8) -> u8 {
     }
 }
 
-/// The palettes that come with Anzan, by name. See `THEMES.md` for where
-/// each comes from.
+/// The palettes that come with Anzan, by name. See `THEMES.md` for where each comes from.
 #[rustfmt::skip]
 #[expect(clippy::unreadable_literal, reason = "colours read as #rrggbb")]
 pub const BUNDLED: &[(&str, Palette)] = &[
-    // Catppuccin: base, mantle, surface0, surface1, surface2, text,
-    // rosewater, lavender, red, peach, yellow, green, teal, blue, mauve,
-    // flamingo.
+    // Catppuccin: base, mantle, surface0, surface1, surface2, text, rosewater, lavender, red,
+    // peach, yellow, green, teal, blue, mauve, flamingo.
     ("catppuccin-latte", [
         0xeff1f5, 0xe6e9ef, 0xccd0da, 0xbcc0cc, 0xacb0be, 0x4c4f69, 0xdc8a78, 0x7287fd,
         0xd20f39, 0xfe640b, 0xdf8e1d, 0x40a02b, 0x179299, 0x1e66f5, 0x8839ef, 0xdd7878,
@@ -234,14 +230,14 @@ pub const BUNDLED: &[(&str, Palette)] = &[
         0x1e1e2e, 0x181825, 0x313244, 0x45475a, 0x585b70, 0xcdd6f4, 0xf5e0dc, 0xb4befe,
         0xf38ba8, 0xfab387, 0xf9e2af, 0xa6e3a1, 0x94e2d5, 0x89b4fa, 0xcba6f7, 0xf2cdcd,
     ]),
-    // Dracula: background, line highlight, selection, comment, comment,
-    // foreground ×3, red, orange, yellow, green, cyan, purple, pink, orange.
+    // Dracula: background, line highlight, selection, comment, comment, foreground ×3, red, orange,
+    // yellow, green, cyan, purple, pink, orange.
     ("dracula", [
         0x282a36, 0x353747, 0x44475a, 0x6272a4, 0x6272a4, 0xf8f8f2, 0xf8f8f2, 0xf8f8f2,
         0xff5555, 0xffb86c, 0xf1fa8c, 0x50fa7b, 0x8be9fd, 0xbd93f9, 0xff79c6, 0xffb86c,
     ]),
-    // Rosé Pine: base, surface, overlay, muted, subtle, text ×3, love,
-    // rose, gold, foam, pine, iris, rose, love.
+    // Rosé Pine: base, surface, overlay, muted, subtle, text ×3, love, rose, gold, foam, pine,
+    // iris, rose, love.
     ("rose-pine", [
         0x191724, 0x1f1d2e, 0x26233a, 0x6e6a86, 0x908caa, 0xe0def4, 0xe0def4, 0xe0def4,
         0xeb6f92, 0xebbcba, 0xf6c177, 0x9ccfd8, 0x31748f, 0xc4a7e7, 0xebbcba, 0xeb6f92,
@@ -250,8 +246,8 @@ pub const BUNDLED: &[(&str, Palette)] = &[
         0xfaf4ed, 0xfffaf3, 0xf2e9e1, 0x9893a5, 0x797593, 0x464261, 0x464261, 0x464261,
         0xb4637a, 0xd7827e, 0xea9d34, 0x56949f, 0x286983, 0x907aa9, 0xd7827e, 0xb4637a,
     ]),
-    // Solarized: base03 to base3 (reversed for light), then yellow,
-    // orange, red, magenta, violet, blue, cyan, green in base16 order.
+    // Solarized: base03 to base3 (reversed for light), then yellow, orange, red, magenta, violet,
+    // blue, cyan, green in base16 order.
     ("solarized-dark", [
         0x002b36, 0x073642, 0x586e75, 0x657b83, 0x839496, 0x93a1a1, 0xeee8d5, 0xfdf6e3,
         0xdc322f, 0xcb4b16, 0xb58900, 0x859900, 0x2aa198, 0x268bd2, 0x6c71c4, 0xd33682,
@@ -262,8 +258,8 @@ pub const BUNDLED: &[(&str, Palette)] = &[
     ]),
 ];
 
-/// Every theme on offer: the terminal's colours, the bundled palettes,
-/// then any from the themes folder, in that order.
+/// Every theme on offer: the terminal's colours, the bundled palettes, then any from the themes
+/// folder, in that order.
 pub fn catalog(folder: Option<&Path>) -> Vec<Theme> {
     let mut themes = vec![Theme::terminal()];
     themes.extend(BUNDLED.iter().map(|(name, p)| Theme::palette(name, *p)));
@@ -273,10 +269,9 @@ pub fn catalog(folder: Option<&Path>) -> Vec<Theme> {
     themes
 }
 
-/// Which theme in `themes` the `[theme]` settings choose. `name` is a
-/// theme's name, or `auto` to pick `light` or `dark` by the terminal's
-/// background, `is_light`, falling back to the terminal's own colours when
-/// that is unknown.
+/// Which theme in `themes` the `[theme]` settings choose. `name` is a theme's name, or `auto` to
+/// pick `light` or `dark` by the terminal's background, `is_light`, falling back to the terminal's
+/// own colours when that is unknown.
 pub fn choose(
     themes: &[Theme],
     settings: &ThemeConfig,
@@ -317,8 +312,7 @@ pub struct ThemeConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Question {
-    /// Large where the terminal is known to show the characters it is
-    /// drawn with.
+    /// Large where the terminal is known to show the characters it is drawn with.
     #[default]
     Auto,
     /// The size of everything else.
@@ -341,8 +335,8 @@ impl Default for ThemeConfig {
 /// The theme name that follows the terminal's background.
 pub const AUTO: &str = "auto";
 
-/// Base16 or base24 schemes in `folder`, named after their files.
-/// Files that do not parse are skipped.
+/// Base16 or base24 schemes in `folder`, named after their files. Files that do not parse are
+/// skipped.
 fn load_folder(folder: &Path) -> Vec<Theme> {
     let Ok(entries) = fs::read_dir(folder) else {
         return Vec::new();
@@ -361,9 +355,8 @@ fn load_folder(folder: &Path) -> Vec<Theme> {
     themes
 }
 
-/// The sixteen `base0X` colours from a base16 or base24 scheme file,
-/// written either flat or under `palette:`, with or without quotes and
-/// `#`. Extra base24 slots are ignored.
+/// The sixteen `base0X` colours from a base16 or base24 scheme file, written either flat or under
+/// `palette:`, with or without quotes and `#`. Extra base24 slots are ignored.
 pub fn parse_base16(text: &str) -> Option<Palette> {
     let mut palette = [None; 16];
     for line in text.lines() {

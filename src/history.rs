@@ -1,7 +1,7 @@
 //! Everything practised so far, in memory.
 //!
-//! Loaded once at startup and kept up to date as new records arrive, so
-//! the dashboard and the practice modes never read the files again.
+//! Loaded once at startup and kept up to date as new records arrive, so the dashboard and the
+//! practice modes never read the files again.
 
 use anyhow::Result;
 

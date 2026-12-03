@@ -51,8 +51,8 @@ impl Grid {
         }
     }
 
-    /// Copies `other` in with its top left at (`x`, `y`). Its spaces leave
-    /// what is underneath alone.
+    /// Copies `other` in with its top left at (`x`, `y`). Its spaces leave what is underneath
+    /// alone.
     pub fn blit(&mut self, other: &Grid, x: usize, y: usize) {
         for (dy, row) in other.cells.iter().enumerate() {
             for (dx, &c) in row.iter().enumerate() {

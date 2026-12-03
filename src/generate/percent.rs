@@ -36,8 +36,8 @@ impl Percent {
         }
     }
 
-    /// "40 → 50": the percentage change. The start is a multiple of 20 and
-    /// the change a multiple of 5, so the end is a whole number.
+    /// "40 → 50": the percentage change. The start is a multiple of 20 and the change a multiple of
+    /// 5, so the end is a whole number.
     pub fn change(&self, rng: &mut impl Rng) -> Problem {
         let from = (self.amounts.sample(rng) / 20).max(1) * 20;
         let change = self.nonzero_change(rng);

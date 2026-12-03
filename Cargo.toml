@@ -18,8 +18,8 @@ include = [
     "/THEMES.md",
 ]
 
-# `cargo binstall anzan` downloads the binaries the release workflow
-# attaches to each GitHub Release instead of compiling.
+# `cargo binstall anzan` downloads the binaries the release workflow attaches to each GitHub Release
+# instead of compiling.
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target }{ archive-suffix }"
 bin-dir = "{ bin }{ binary-ext }"
@@ -48,8 +48,8 @@ toml = "1.2.1"
 proptest = "1.12.0"
 tempfile = "3.27.0"
 
-# The prebuilt binaries in GitHub Releases. Slower to build than `release`,
-# so `cargo install` keeps the default profile.
+# The prebuilt binaries in GitHub Releases. Slower to build than `release`, so `cargo install` keeps
+# the default profile.
 [profile.dist]
 inherits = "release"
 lto = true
@@ -62,8 +62,8 @@ unsafe_code = "deny"
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 allow_attributes_without_reason = "warn"
-# Flags nearly every getter and constructor; `#[must_use]` goes where dropping the value is a
-# real bug, by judgment, not by count.
+# Flags nearly every getter and constructor; `#[must_use]` goes where dropping the value is a real
+# bug, by judgment, not by count.
 must_use_candidate = "allow"
 # Applications only: the binary's errors are its messages and tests, not `# Errors` sections.
 missing_errors_doc = "allow"

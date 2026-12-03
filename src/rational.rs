@@ -1,16 +1,16 @@
-//! Exact fractions, so that answers like 1/8, 0.125 and 12.5% can be
-//! compared without floating-point rounding.
+//! Exact fractions, so that answers like 1/8, 0.125 and 12.5% can be compared without
+//! floating-point rounding.
 
 use std::{cmp::Ordering, fmt, str::FromStr};
 
-/// The most decimal places `to_decimal` supports. Ample for mental math,
-/// and small enough that scaling cannot overflow for sensible values.
+/// The most decimal places `to_decimal` supports. Ample for mental math, and small enough that
+/// scaling cannot overflow for sensible values.
 pub const MAX_PLACES: u32 = 18;
 
 /// A fraction in lowest terms, with a positive denominator.
 ///
-/// Arithmetic is checked and returns `None` on overflow. With `i128` that
-/// is far beyond anything a mental-math question needs.
+/// Arithmetic is checked and returns `None` on overflow. With `i128` that is far beyond anything a
+/// mental-math question needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Rational {
     num: i128,
@@ -95,15 +95,14 @@ impl Rational {
         )
     }
 
-    /// Whether the decimal expansion ends, as for 1/8 = 0.125 but not for
-    /// 1/3 = 0.333…: true when the denominator has no prime factors but 2
-    /// and 5.
+    /// Whether the decimal expansion ends, as for 1/8 = 0.125 but not for 1/3 = 0.333…: true when
+    /// the denominator has no prime factors but 2 and 5.
     pub fn terminates(self) -> bool {
         self.exact_places().is_some()
     }
 
-    /// How many decimal places the expansion needs if it ends: the larger
-    /// of the powers of 2 and 5 in the denominator.
+    /// How many decimal places the expansion needs if it ends: the larger of the powers of 2 and 5
+    /// in the denominator.
     fn exact_places(self) -> Option<u32> {
         let mut den = self.den;
         let mut count = [0; 2];
@@ -116,8 +115,8 @@ impl Rational {
         (den == 1).then(|| count[0].max(count[1]))
     }
 
-    /// The decimal expansion to at most `places` places, rounded half away
-    /// from zero, without trailing zeros.
+    /// The decimal expansion to at most `places` places, rounded half away from zero, without
+    /// trailing zeros.
     ///
     /// # Panics
     ///
@@ -160,8 +159,8 @@ impl PartialOrd for Rational {
     }
 }
 
-/// Integers as integers, terminating decimals as decimals, and anything
-/// else as a fraction: `3`, `0.125`, `1/7`.
+/// Integers as integers, terminating decimals as decimals, and anything else as a fraction: `3`,
+/// `0.125`, `1/7`.
 impl fmt::Display for Rational {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.is_integer() {
@@ -183,8 +182,7 @@ impl fmt::Display for ParseRationalError {
     }
 }
 
-/// Parses integers (`-12`, `1,000`), decimals (`0.125`, `.5`) and
-/// fractions (`3/8`, `-1/7`).
+/// Parses integers (`-12`, `1,000`), decimals (`0.125`, `.5`) and fractions (`3/8`, `-1/7`).
 impl FromStr for Rational {
     type Err = ParseRationalError;
 
@@ -201,8 +199,7 @@ impl FromStr for Rational {
     }
 }
 
-/// `-12`, `0.125`, `.5`, `3.`: an optional minus sign, then digits with at
-/// most one decimal point.
+/// `-12`, `0.125`, `.5`, `3.`: an optional minus sign, then digits with at most one decimal point.
 fn parse_decimal(s: &str) -> Option<Rational> {
     // More digits than this could overflow i128.
     const MAX_DIGITS: usize = 30;

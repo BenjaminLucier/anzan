@@ -6,24 +6,23 @@ use crate::{expr::superscript, rational::Rational};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Answer {
-    /// Exactly this number, written any way: `0.125`, `1/8` and `.125` all
-    /// match 1/8.
+    /// Exactly this number, written any way: `0.125`, `1/8` and `.125` all match 1/8.
     Exact(Rational),
     /// A number close enough to this one.
     Approx(Rational, Tolerance),
-    /// This number written as a fraction in lowest terms, such as `3/8`,
-    /// or as a plain integer if it is one.
+    /// This number written as a fraction in lowest terms, such as `3/8`, or as a plain integer if
+    /// it is one.
     Fraction(Rational),
     YesNo(bool),
-    /// Prime factors, repeated by multiplicity, in ascending order. Matches
-    /// `2 2 2 3`, `2*2*2*3`, `2^3 × 3` and so on, in any order.
+    /// Prime factors, repeated by multiplicity, in ascending order. Matches `2 2 2 3`, `2*2*2*3`,
+    /// `2^3 × 3` and so on, in any order.
     Factors(Vec<u64>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Tolerance {
-    /// Within one unit of the last of this many decimal places, so 0.1428
-    /// and 0.1429 both match 1/7 to 4 places.
+    /// Within one unit of the last of this many decimal places, so 0.1428 and 0.1429 both match 1/7
+    /// to 4 places.
     Places(u32),
     /// Within this fraction of the true value: 0.01 is 1%.
     Relative(f64),
@@ -50,10 +49,9 @@ impl Answer {
         }
     }
 
-    /// Whether `input` is a complete answer even if it is wrong, so that
-    /// submitting on each keystroke can move on without Enter. Only a
-    /// yes/no answer can tell: any other wrong input might be the start of
-    /// a right one.
+    /// Whether `input` is a complete answer even if it is wrong, so that submitting on each
+    /// keystroke can move on without Enter. Only a yes/no answer can tell: any other wrong input
+    /// might be the start of a right one.
     pub fn is_final(&self, input: &str) -> bool {
         matches!(self, Answer::YesNo(_)) && parse_yes_no(input).is_some()
     }
@@ -69,8 +67,7 @@ impl Tolerance {
     }
 }
 
-/// The answer as it would be written: `85`, `1/7`, `≈ 7.07`, `yes`,
-/// `2³ × 3`.
+/// The answer as it would be written: `85`, `1/7`, `≈ 7.07`, `yes`, `2³ × 3`.
 impl fmt::Display for Answer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -103,8 +100,8 @@ impl fmt::Display for Answer {
     }
 }
 
-/// A number, allowing a leading `≈` or `$` and a trailing `%`, which are
-/// only decoration: the question says what unit it wants.
+/// A number, allowing a leading `≈` or `$` and a trailing `%`, which are only decoration: the
+/// question says what unit it wants.
 fn parse_number(input: &str) -> Option<Rational> {
     let s = input.trim();
     let s = s.strip_prefix('≈').map_or(s, str::trim_start);
@@ -119,8 +116,8 @@ fn parse_fraction(input: &str) -> Option<Rational> {
     let (num, den) = s.split_once('/').unwrap_or((s, "1"));
     let (num, den): (i128, i128) = (num.trim().parse().ok()?, den.trim().parse().ok()?);
     let value = Rational::new(num, den)?;
-    // Lowest terms with a positive denominator is exactly what Rational
-    // normalizes to, so anything else changes on the way in.
+    // Lowest terms with a positive denominator is exactly what Rational normalizes to, so anything
+    // else changes on the way in.
     (value.num() == num && value.den() == den).then_some(value)
 }
 
@@ -132,8 +129,8 @@ fn parse_yes_no(input: &str) -> Option<bool> {
     }
 }
 
-/// Factors separated by spaces, commas, `*`, `x` or `×`, each optionally
-/// raised to a power with `^` or superscript digits.
+/// Factors separated by spaces, commas, `*`, `x` or `×`, each optionally raised to a power with `^`
+/// or superscript digits.
 fn parse_factors(input: &str) -> Option<Vec<u64>> {
     let input = caret_powers(input);
     let mut factors = Vec::new();
