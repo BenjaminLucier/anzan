@@ -55,3 +55,16 @@ inherits = "release"
 lto = true
 codegen-units = 1
 strip = true
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+allow_attributes_without_reason = "warn"
+# Flags nearly every getter and constructor; `#[must_use]` goes where dropping the value is a
+# real bug, by judgment, not by count.
+must_use_candidate = "allow"
+# Applications only: the binary's errors are its messages and tests, not `# Errors` sections.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
