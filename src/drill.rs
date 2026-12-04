@@ -1,9 +1,8 @@
 //! Practice modes: how each session chooses its next problem.
 //!
-//! Every mode comes down to a [`Plan`]: where problems come from, and how
-//! hard to lean toward weak spots. Weak spots come from the
-//! [`SkillModel`], built from history when a session starts. With no
-//! history to go on, every mode asks fresh problems at random.
+//! Every mode comes down to a [`Plan`]: where problems come from, and how hard to lean toward weak
+//! spots. Weak spots come from the [`SkillModel`], built from history when a session starts. With
+//! no history to go on, every mode asks fresh problems at random.
 
 use std::{collections::BTreeSet, fmt, str::FromStr};
 
@@ -29,24 +28,24 @@ pub enum Source {
     /// New problems from the configured generators.
     #[default]
     Fresh,
-    /// New problems that exercise a chosen skill, such as a times-table
-    /// fact or adding with two carries.
+    /// New problems that exercise a chosen skill, such as a times-table fact or adding with two
+    /// carries.
     Similar,
     /// Questions asked before, asked again.
     Replay,
 }
 
-/// What a mode does: where problems come from, and the focus. A focus of
-/// 0 ignores history; positive leans toward weak spots and negative toward
-/// strong ones, each step multiplying the odds by e per unit of struggle.
+/// What a mode does: where problems come from, and the focus. A focus of 0 ignores history;
+/// positive leans toward weak spots and negative toward strong ones, each step multiplying the odds
+/// by e per unit of struggle.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Plan {
     pub source: Source,
     pub focus: f64,
 }
 
-/// Settings for the custom mode, and the history window every mode uses.
-/// The custom mode exists only once `source` or `focus` is set.
+/// Settings for the custom mode, and the history window every mode uses. The custom mode exists
+/// only once `source` or `focus` is set.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct DrillConfig {
@@ -69,8 +68,8 @@ impl Default for DrillConfig {
 }
 
 impl DrillConfig {
-    /// The custom mode's plan, if one is set. Whichever of `source` and
-    /// `focus` is missing takes a default.
+    /// The custom mode's plan, if one is set. Whichever of `source` and `focus` is missing takes a
+    /// default.
     pub fn custom(&self) -> Option<Plan> {
         if self.source.is_none() && self.focus.is_none() {
             return None;
@@ -179,8 +178,8 @@ impl Mode {
         }
     }
 
-    /// What the mode does. The custom mode, when not set, falls back to
-    /// questions at random; configs that choose it must set it.
+    /// What the mode does. The custom mode, when not set, falls back to questions at random;
+    /// configs that choose it must set it.
     pub fn plan(self, drill: &DrillConfig) -> Plan {
         let plan = |source, focus| Plan { source, focus };
         match self {
@@ -194,6 +193,7 @@ impl Mode {
         }
     }
 
+    #[must_use]
     pub fn step(self, forwards: bool) -> Mode {
         let n = Mode::ALL.len();
         let i = Mode::ALL.iter().position(|&m| m == self).unwrap_or(0);
@@ -225,12 +225,11 @@ impl FromStr for Mode {
     }
 }
 
-/// How many fresh problems to weigh against each other when leaning
-/// toward weak spots.
+/// How many fresh problems to weigh against each other when leaning toward weak spots.
 const CANDIDATES: usize = 8;
 
-/// How many fresh problems to try when looking for one that exercises a
-/// skill before settling for any.
+/// How many fresh problems to try when looking for one that exercises a skill before settling for
+/// any.
 const TRIES: usize = 300;
 
 /// Chooses each problem in a session.
@@ -270,8 +269,8 @@ impl Drill {
             0 => Timestamp::MIN,
             days => now - SignedDuration::from_hours(24 * i64::from(days)),
         };
-        // Not assuming the history is in order: a clock set back between
-        // sessions would otherwise hide everything before it.
+        // Not assuming the history is in order: a clock set back between sessions would otherwise
+        // hide everything before it.
         let recent = history.attempts.iter().filter(|a| a.ts >= since);
         for a in recent.filter(|a| settings.kinds.contains(&a.problem.kind())) {
             drill.remember(&a.problem);
@@ -279,8 +278,7 @@ impl Drill {
         drill
     }
 
-    /// Learns from an attempt made during the session, so a slip now
-    /// counts toward what comes next.
+    /// Learns from an attempt made during the session, so a slip now counts toward what comes next.
     pub fn observe(&mut self, attempt: &Attempt) {
         if self.learns {
             self.model.observe(attempt);
@@ -553,8 +551,8 @@ mod tests {
         }
         let d = drill(Mode::Fukushu, &history);
         assert!(d.items.is_empty() && d.targets.is_empty());
-        // One recent attempt counts, even with older ones recorded after
-        // it, as a clock set back would leave them.
+        // One recent attempt counts, even with older ones recorded after it, as a clock set back
+        // would leave them.
         history.attempts[0].ts = now();
         let d = drill(Mode::Fukushu, &history);
         assert_eq!(d.items.len(), 1);

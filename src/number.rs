@@ -1,18 +1,14 @@
 //! Small number-theory helpers.
 
-/// Whether `n` is prime, by trial division. Fast for any `n` a person
-/// could factor in their head.
+/// Whether `n` is prime, by trial division. Fast for any `n` a person could factor in their head.
 pub fn is_prime(n: u64) -> bool {
     if n < 2 {
         return false;
     }
-    (2..)
-        .take_while(|d| d * d <= n)
-        .all(|d| !n.is_multiple_of(d))
+    (2..=n.isqrt()).all(|d| !n.is_multiple_of(d))
 }
 
-/// The prime factors of `n`, repeated by multiplicity, ascending. Empty
-/// for 0 and 1.
+/// The prime factors of `n`, repeated by multiplicity, ascending. Empty for 0 and 1.
 pub fn prime_factors(mut n: u64) -> Vec<u64> {
     let mut factors = Vec::new();
     if n < 2 {

@@ -1,5 +1,10 @@
-//! The home screen: the kanji, then the settings in bordered panels that
-//! flow into as many columns as fit.
+//! The home screen: the kanji, then the settings in bordered panels that flow into as many columns
+//! as fit.
+
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "terminal layout and charts: sizes and counts far below u16::MAX"
+)]
 
 use ratatui::{
     Frame,
@@ -26,13 +31,13 @@ const PANEL_WIDTH: u16 = 26;
 const MAX_COLUMNS: u16 = 4;
 
 pub fn render(menu: &Menu, config: &Config, t: &Theme, frame: &mut Frame, area: Rect) {
-    let columns = arrange(area.width);
-    let grid_height = columns.iter().map(|c| column_height(c)).max().unwrap_or(0);
     const FOOTER: u16 = 3; // a gap, the mode, the hints
-    let title = BigText::bitmap(Some(kanji::anzan()), "暗算").scales(&[Scale::Small]);
-    let title_height = title.height(area.as_size());
     // Rows between the kanji and the panels, when there is room for both.
     const GAP: u16 = 2;
+    let columns = arrange(area.width);
+    let grid_height = columns.iter().map(|c| column_height(c)).max().unwrap_or(0);
+    let title = BigText::bitmap(Some(kanji::anzan()), "暗算").scales(&[Scale::Small]);
+    let title_height = title.height(area.as_size());
     let show_title = area.height >= grid_height + FOOTER + title_height + GAP;
     let [title_area, _, grid, _, about, hints] = Layout::vertical([
         Constraint::Length(if show_title { title_height } else { 0 }),
@@ -84,9 +89,9 @@ pub fn render(menu: &Menu, config: &Config, t: &Theme, frame: &mut Frame, area: 
     frame.render_widget(Line::from(hint).style(t.muted()).centered(), hints);
 }
 
-/// The panels in each column for a terminal `width` cells wide: modes
-/// and session first, then the groups, in order, split over the other
-/// columns so that the tallest column is as short as it can be.
+/// The panels in each column for a terminal `width` cells wide: modes and session first, then the
+/// groups, in order, split over the other columns so that the tallest column is as short as it can
+/// be.
 fn arrange(width: u16) -> Vec<Vec<Panel>> {
     let n = usize::from((width / PANEL_WIDTH).clamp(1, MAX_COLUMNS));
     let panels: Vec<Panel> = Panel::all().collect();
@@ -99,8 +104,8 @@ fn arrange(width: u16) -> Vec<Vec<Panel>> {
     columns
 }
 
-/// `panels` cut into at most `parts` runs, minimising the tallest. There
-/// are few enough panels to try every way.
+/// `panels` cut into at most `parts` runs, minimising the tallest. There are few enough panels to
+/// try every way.
 fn split(panels: &[Panel], parts: usize) -> Vec<&[Panel]> {
     if parts <= 1 || panels.len() <= 1 {
         return vec![panels];
@@ -207,9 +212,8 @@ fn pad(mut spans: Vec<Span<'static>>, width: u16, selected: bool, t: &Theme) -> 
     }
 }
 
-/// `label` on the left and `value` on the right of a row `width` wide.
-/// A value too long for the row is cut short with an ellipsis, rather
-/// than running under the border.
+/// `label` on the left and `value` on the right of a row `width` wide. A value too long for the row
+/// is cut short with an ellipsis, rather than running under the border.
 fn setting(t: &Theme, label: &str, value: &str, width: u16) -> Vec<Span<'static>> {
     // A space before the label, between the two, and after the value.
     let room = usize::from(width).saturating_sub(3 + label.len());

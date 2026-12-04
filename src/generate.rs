@@ -165,8 +165,8 @@ impl Settings {
         self.probability.validate()
     }
 
-    /// The name of the settings that problems of `kind` are generated
-    /// from: its key in config files and in stored sessions.
+    /// The name of the settings that problems of `kind` are generated from: its key in config files
+    /// and in stored sessions.
     pub fn section(kind: Kind) -> &'static str {
         match kind {
             Kind::Add | Kind::Sub => "add_sub",
@@ -267,8 +267,8 @@ mod tests {
         assert!(overflowing.validate().is_err());
     }
 
-    /// One setting just past each limit `validate` enforces. The error
-    /// names the setting, so the reader of a config knows where to look.
+    /// One setting just past each limit `validate` enforces. The error names the setting, so the
+    /// reader of a config knows where to look.
     #[test]
     fn validate_names_the_setting_at_fault() {
         // A function, not a closure, so the cases below capture nothing.
@@ -283,22 +283,22 @@ mod tests {
             ("powers.twos", |s| s.powers.twos = r(-1, 4)),
             ("powers.roots", |s| s.powers.roots = r(1, 50)),
             ("number_theory.divisors", |s| {
-                s.number_theory.divisors = r(0, 9)
+                s.number_theory.divisors = r(0, 9);
             }),
             ("number_theory.primes", |s| {
-                s.number_theory.primes = r(-5, 9)
+                s.number_theory.primes = r(-5, 9);
             }),
             ("number_theory.factorize", |s| {
-                s.number_theory.factorize = r(3, 9)
+                s.number_theory.factorize = r(3, 9);
             }),
             ("number_theory", |s| {
-                s.number_theory.dividends = r(1, 1_000_000_001)
+                s.number_theory.dividends = r(1, 1_000_000_001);
             }),
             ("fractions.denominators", |s| {
-                s.fractions.denominators = r(1, 20)
+                s.fractions.denominators = r(1, 20);
             }),
             ("fractions.denominators", |s| {
-                s.fractions.denominators = r(6, 7)
+                s.fractions.denominators = r(6, 7);
             }),
             ("percent.amounts", |s| s.percent.amounts = r(0, 200)),
             ("percent.changes", |s| s.percent.changes = r(-100, 50)),
@@ -352,8 +352,8 @@ mod tests {
         assert_eq!(kinds_seen(&settings), all);
     }
 
-    /// Every kind's generator, with default settings, produces problems
-    /// whose own answer accepts the answer's display.
+    /// Every kind's generator, with default settings, produces problems whose own answer accepts
+    /// the answer's display.
     #[test]
     fn every_kind_answers_itself() {
         let settings = Settings::default();
@@ -371,8 +371,8 @@ mod tests {
         }
     }
 
-    /// The widest settings that pass validation still ask problems with
-    /// answers, so nothing a config can say makes a session panic.
+    /// The widest settings that pass validation still ask problems with answers, so nothing a
+    /// config can say makes a session panic.
     #[test]
     fn widest_settings_stay_well_formed() {
         let wide = |lo| Range::new(lo, Problem::MAX_OPERAND);

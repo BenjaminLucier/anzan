@@ -1,9 +1,19 @@
-//! Drawing the statistics dashboard, in the style of lazygit: lists down
-//! the left, and the details of the selected row filling the right.
+//! Drawing the statistics dashboard, in the style of lazygit: lists down the left, and the details
+//! of the selected row filling the right.
 //!
-//! Everything shown comes ready-made from the [`Report`]; nothing here
-//! does any counting. Panes keep their shape from one selection to the
-//! next, so moving through a list changes the numbers and not the layout.
+//! Everything shown comes ready-made from the [`Report`]; nothing here does any counting. Panes
+//! keep their shape from one selection to the next, so moving through a list changes the numbers
+//! and not the layout.
+
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "terminal layout and charts: sizes and counts far below u16::MAX"
+)]
+
+use std::fmt::Write as _;
 
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::Date};
 use ratatui::{
@@ -118,8 +128,8 @@ fn secs(ms: f64) -> String {
     format!("{:.1}s", ms / 1000.0)
 }
 
-/// A median time, or a dash when nothing was answered correctly, since
-/// only correct answers are timed.
+/// A median time, or a dash when nothing was answered correctly, since only correct answers are
+/// timed.
 fn median_secs(ms: f64, correct: u32) -> String {
     if correct == 0 {
         "–".to_owned()
@@ -139,6 +149,9 @@ fn local(report: &Report, ts: Timestamp) -> ZonedDateTime {
 
 /// The lists down the left.
 fn render_side(dash: &Dashboard, t: &Theme, frame: &mut Frame, area: Rect) {
+    // Every kind if there is room, but never so many that the lists below are squeezed to nothing:
+    // the list scrolls instead.
+    const BELOW: u16 = 2 * 5;
     let report = &dash.report;
     let mut lines = vec![
         Line::from(count(report.attempts, "attempt")),
@@ -155,9 +168,6 @@ fn render_side(dash: &Dashboard, t: &Theme, frame: &mut Frame, area: Rect) {
                 .style(t.warn()),
         );
     }
-    // Every kind if there is room, but never so many that the lists
-    // below are squeezed to nothing: the list scrolls instead.
-    const BELOW: u16 = 2 * 5;
     let summary_height = lines.len() as u16 + 2;
     let kinds_height = (report.kinds.len() as u16 + 2)
         .min(area.height.saturating_sub(summary_height + BELOW))
@@ -213,8 +223,7 @@ fn numbered(t: &Theme, side: Side, focused: bool) -> Block<'static> {
     panel(t, &title, focused).padding(Padding::horizontal(1))
 }
 
-/// `left` and `right` at either end of `width` cells, `left` cut short if
-/// they do not both fit.
+/// `left` and `right` at either end of `width` cells, `left` cut short if they do not both fit.
 fn spread(left: &str, right: &str, width: usize) -> String {
     let room = width.saturating_sub(right.chars().count() + 1);
     let left: String = left.chars().take(room).collect();
@@ -222,9 +231,8 @@ fn spread(left: &str, right: &str, width: usize) -> String {
     format!("{left}{}{right}", " ".repeat(pad))
 }
 
-/// Where a list of `len` rows showing `visible` of them starts, to keep
-/// row `selected` near the middle: rows above and below it stay in view
-/// until the list runs out.
+/// Where a list of `len` rows showing `visible` of them starts, to keep row `selected` near the
+/// middle: rows above and below it stay in view until the list runs out.
 fn window(selected: usize, len: usize, visible: usize) -> usize {
     selected
         .saturating_sub(visible / 2)
@@ -274,9 +282,9 @@ fn overview(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
     progress_chart(&report.progress, Measure::Effort, t, frame, progress_area);
 }
 
-/// Where the speed and progress charts go: side by side, or one above the
-/// other in a pane too narrow for that, or, with room for only one, the
-/// progress chart alone, since it says more about how practice is going.
+/// Where the speed and progress charts go: side by side, or one above the other in a pane too
+/// narrow for that, or, with room for only one, the progress chart alone, since it says more about
+/// how practice is going.
 fn pair(area: Rect) -> (Option<Rect>, Rect) {
     const MIN_WIDTH: u16 = 36;
     /// The fewest rows for each of two stacked charts.
@@ -314,10 +322,9 @@ fn mean_of(values: impl Iterator<Item = f64>) -> f64 {
     sum / f64::from(n.max(1))
 }
 
-/// The title of a progress chart: what it plots, and where it started and
-/// has got to, each the average of four weeks so that one odd week does
-/// not decide it. Parts are dropped from the end if they do not fit in
-/// `width`.
+/// The title of a progress chart: what it plots, and where it started and has got to, each the
+/// average of four weeks so that one odd week does not decide it. Parts are dropped from the end if
+/// they do not fit in `width`.
 fn progress_title(weeks: &[Week], measure: Measure, width: usize) -> String {
     let span = 4.min(weeks.len() / 2).max(1);
     let then = |f: fn(&Week) -> f64| mean_of(weeks.iter().take(span).map(f));
@@ -351,8 +358,8 @@ fn progress_title(weeks: &[Week], measure: Measure, width: usize) -> String {
     parts.join(" · ")
 }
 
-/// Each value averaged with its neighbours either side, to steady a line
-/// drawn from only a few answers a week.
+/// Each value averaged with its neighbours either side, to steady a line drawn from only a few
+/// answers a week.
 fn smooth(values: &[f64]) -> Vec<f64> {
     (0..values.len())
         .map(|i| {
@@ -362,10 +369,9 @@ fn smooth(values: &[f64]) -> Vec<f64> {
         .collect()
 }
 
-/// A line through `weeks`, oldest on the left: median seconds as they
-/// are, or effort averaged over three weeks with a line at 1×, the
-/// average, to measure against. The y axis stops a little above most
-/// weeks, so that a rare bad week does not flatten the rest.
+/// A line through `weeks`, oldest on the left: median seconds as they are, or effort averaged over
+/// three weeks with a line at 1×, the average, to measure against. The y axis stops a little above
+/// most weeks, so that a rare bad week does not flatten the rest.
 fn progress_chart(weeks: &[Week], measure: Measure, t: &Theme, frame: &mut Frame, area: Rect) {
     if area.height < 6 {
         return;
@@ -449,10 +455,9 @@ fn progress_chart(weeks: &[Week], measure: Measure, t: &Theme, frame: &mut Frame
     frame.render_widget(chart, chart_area);
 }
 
-/// What the score trend is of: sessions like the one the menu is set
-/// up for, named by its settings. Scores are only comparable between
-/// those. The settings are dropped from the end if they do not fit in
-/// `width`, the kinds first.
+/// What the score trend is of: sessions like the one the menu is set up for, named by its settings.
+/// Scores are only comparable between those. The settings are dropped from the end if they do not
+/// fit in `width`, the kinds first.
 fn trend_title(settings: &Fingerprint, width: usize) -> String {
     let kinds = settings.kinds();
     let kinds = match kinds.len() {
@@ -490,15 +495,15 @@ fn render_trend(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
     let note_text = match scores.last() {
         None => "No finished sessions with these settings yet.".to_owned(),
         Some(last) => {
-            let mean = scores.iter().sum::<u32>() as f64 / scores.len() as f64;
+            let mean = f64::from(scores.iter().sum::<u32>()) / scores.len() as f64;
             format!(
                 "{} · last {last} · best {best} · mean {mean:.0}",
                 count(scores.len(), "session")
             )
         }
     };
-    // Bars rise from a little under the lowest score rather than from
-    // zero, so that the differences between sessions are what shows.
+    // Bars rise from a little under the lowest score rather than from zero, so that the differences
+    // between sessions are what shows.
     let floor = lowest.saturating_sub(((best - lowest) / 4).max(1));
     // The newest sessions that fit, one column each.
     let shown: Vec<u64> = scores
@@ -512,21 +517,19 @@ fn render_trend(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
     frame.render_widget(Line::from(note_text).style(t.muted()), note);
 }
 
-/// The y-axis label for `secs`, the same width whatever the number, so
-/// that the plot does not move sideways between one chart and the next.
+/// The y-axis label for `secs`, the same width whatever the number, so that the plot does not move
+/// sideways between one chart and the next.
 fn axis_label(secs: f64) -> String {
     format!("{secs:>5.1}")
 }
 
-/// Response time against percentile, recent over all time. `numbers`
-/// puts the median and 90th percentile in the title, for where nothing
-/// else on screen says them.
+/// Response time against percentile, recent over all time. `numbers` puts the median and 90th
+/// percentile in the title, for where nothing else on screen says them.
 fn speed_chart(speed: &Speed, numbers: bool, t: &Theme, frame: &mut Frame, area: Rect) {
     if speed.all.is_empty() || area.height < 6 {
         return;
     }
-    // Cap the y axis at the 95th percentile so the slow tail does not
-    // flatten everything else.
+    // Cap the y axis at the 95th percentile so the slow tail does not flatten everything else.
     let top = speed
         .all
         .iter()
@@ -650,9 +653,8 @@ fn month(m: i8) -> &'static str {
     NAMES[usize::try_from(m - 1).unwrap_or(0)]
 }
 
-/// Rows of the band under a kind's speed chart: the tallest grid, which
-/// is a title, a heading, ten digits, a gap and a legend. Lists in the
-/// band have a title, a note, and the rows between.
+/// Rows of the band under a kind's speed chart: the tallest grid, which is a title, a heading, ten
+/// digits, a gap and a legend. Lists in the band have a title, a note, and the rows between.
 const BAND: u16 = 14;
 
 /// The fewest rows worth giving the speed chart.
@@ -666,10 +668,9 @@ fn grid_width(grid: &DigitGrid) -> u16 {
     4 + 3 * grid.digits.clone().count() as u16
 }
 
-/// One kind: its numbers, its speed, and beneath them what its skills
-/// cost, its hardest questions and, where there are any, the facts
-/// behind it. Every kind is laid out alike, so the chart stays where it
-/// is from one kind to the next.
+/// One kind: its numbers, its speed, and beneath them what its skills cost, its hardest questions
+/// and, where there are any, the facts behind it. Every kind is laid out alike, so the chart stays
+/// where it is from one kind to the next.
 fn kind_details(report: &Report, kind: &KindReport, t: &Theme, frame: &mut Frame, area: Rect) {
     let stats = &kind.stats;
     let inner = details_panel(t, stats.kind.label(), frame, area);
@@ -681,7 +682,7 @@ fn kind_details(report: &Report, kind: &KindReport, t: &Theme, frame: &mut Frame
         median_secs(stats.p90_ms, stats.correct)
     );
     if let Some(recent) = stats.recent_median_ms {
-        summary.push_str(&format!(" · last 7 days {}", secs(recent)));
+        let _ = write!(summary, " · last 7 days {}", secs(recent));
     }
     let band_height = if inner.height >= 2 + MIN_CHART + 1 + BAND {
         BAND
@@ -708,8 +709,7 @@ fn kind_details(report: &Report, kind: &KindReport, t: &Theme, frame: &mut Frame
 
     let grid_width = kind.grid.as_ref().map_or(0, grid_width);
     let has_grid = kind.grid.is_some();
-    // The grid takes the place of the hardest questions unless there is
-    // room for all three.
+    // The grid takes the place of the hardest questions unless there is room for all three.
     let wide = band.width >= 2 * 32 + grid_width + 4;
     let [costs_area, hardest_area, grid_area] = Layout::horizontal([
         Constraint::Fill(1),
@@ -731,8 +731,8 @@ fn kind_details(report: &Report, kind: &KindReport, t: &Theme, frame: &mut Frame
     }
 }
 
-/// A titled list of `rows`, as (name, numbers), under column headings
-/// and over a note saying what the numbers are. Fits the band.
+/// A titled list of `rows`, as (name, numbers), under column headings and over a note saying what
+/// the numbers are. Fits the band.
 fn ranking(
     t: &Theme,
     title: &str,
@@ -794,9 +794,8 @@ fn hardest(t: &Theme, kind: &KindReport, overall: f64, width: u16) -> Vec<Line<'
     )
 }
 
-/// The heat level, 0 to 4, of a skill `d` above (or below) the average
-/// struggle: 2 is about average, and each step either way is a third or
-/// so more or less effort.
+/// The heat level, 0 to 4, of a skill `d` above (or below) the average struggle: 2 is about
+/// average, and each step either way is a third or so more or less effort.
 fn level(d: f64) -> usize {
     match d {
         d if d < -0.3 => 0,
@@ -807,12 +806,15 @@ fn level(d: f64) -> usize {
     }
 }
 
-/// A kind's heatmap: a solid cell for each pair of digits seen, coloured
-/// from easier than the kind's average to harder.
+/// A kind's heatmap: a solid cell for each pair of digits seen, coloured from easier than the
+/// kind's average to harder.
 fn digit_grid(t: &Theme, grid: &DigitGrid) -> Vec<Line<'static>> {
     const CELL: &str = "██";
     let mut lines = vec![Line::from(grid.title).style(t.heading())];
-    let header: String = grid.digits.clone().map(|b| format!("{b:>3}")).collect();
+    let header = grid.digits.clone().fold(String::new(), |mut s, b| {
+        let _ = write!(s, "{b:>3}");
+        s
+    });
     lines.push(Line::from(format!("  {}{header}", grid.sign)).style(t.muted()));
     for (a, row) in grid.digits.clone().zip(&grid.cells) {
         let mut spans = vec![Span::from(format!("{a:>3} ")).style(t.muted())];
@@ -899,9 +901,9 @@ fn weak_details(
         }
         feature => feature.about().unwrap_or_default().to_owned(),
     };
-    // The note has its two rows whether or not it fills them, so the
-    // table starts on the same row for every weak spot. The chart of how
-    // it has gone comes between them when the table keeps enough rows.
+    // The note has its two rows whether or not it fills them, so the table starts on the same row
+    // for every weak spot. The chart of how it has gone comes between them when the table keeps
+    // enough rows.
     let chart_height = if inner.height >= 4 + WEAK_CHART + 1 + MIN_CHART {
         WEAK_CHART
     } else {
@@ -928,8 +930,8 @@ fn weak_details(
     attempt_table(&attempts, dash.scroll, true, report, t, frame, table_area);
 }
 
-/// The attempts at `indices` in the history. An index past the end, which
-/// a report older than the history could hold, is left out.
+/// The attempts at `indices` in the history. An index past the end, which a report older than the
+/// history could hold, is left out.
 fn attempts<'a>(history: &'a History, indices: &[usize]) -> Vec<&'a Attempt> {
     indices
         .iter()
@@ -937,9 +939,8 @@ fn attempts<'a>(history: &'a History, indices: &[usize]) -> Vec<&'a Attempt> {
         .collect()
 }
 
-/// Attempts as a table, scrolled down by `scroll` rows, with where that
-/// leaves it in the bottom corner when there is more than fits. `dated`
-/// adds when each was made.
+/// Attempts as a table, scrolled down by `scroll` rows, with where that leaves it in the bottom
+/// corner when there is more than fits. `dated` adds when each was made.
 fn attempt_table(
     attempts: &[&Attempt],
     scroll: usize,

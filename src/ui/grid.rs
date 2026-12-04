@@ -1,5 +1,10 @@
 //! A grid of characters, and a widget that draws one centred.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "terminal layout and charts: sizes and counts far below u16::MAX"
+)]
+
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Rect, Size},
@@ -46,8 +51,8 @@ impl Grid {
         }
     }
 
-    /// Copies `other` in with its top left at (`x`, `y`). Its spaces leave
-    /// what is underneath alone.
+    /// Copies `other` in with its top left at (`x`, `y`). Its spaces leave what is underneath
+    /// alone.
     pub fn blit(&mut self, other: &Grid, x: usize, y: usize) {
         for (dy, row) in other.cells.iter().enumerate() {
             for (dx, &c) in row.iter().enumerate() {

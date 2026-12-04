@@ -30,8 +30,8 @@ impl Default for NumberTheory {
     }
 }
 
-/// Tries before giving up on a constraint, so impossible settings cannot
-/// hang. Validation makes sure it is never reached.
+/// Tries before giving up on a constraint, so impossible settings cannot hang. Validation makes
+/// sure it is never reached.
 const TRIES: usize = 10_000;
 
 impl NumberTheory {
@@ -46,12 +46,12 @@ impl NumberTheory {
         Problem::Divisible { n, d }
     }
 
-    /// "Is n prime?", with even odds of yes and no. Composites divisible by
-    /// 2 or 5 are given away by their last digit, so they are left out
-    /// when the range has others.
+    /// "Is n prime?", with even odds of yes and no. Composites divisible by 2 or 5 are given away
+    /// by their last digit, so they are left out when the range has others.
     pub fn is_prime(&self, rng: &mut impl Rng) -> Problem {
         let want = rng.random_bool(0.5);
-        let tricky = |n: i64| want == is_prime(n as u64) && (want || (n % 2 != 0 && n % 5 != 0));
+        let tricky =
+            |n: i64| want == is_prime(n.cast_unsigned()) && (want || (n % 2 != 0 && n % 5 != 0));
         let n = (0..TRIES)
             .map(|_| self.primes.sample(rng))
             .find(|&n| tricky(n))
@@ -63,7 +63,7 @@ impl NumberTheory {
     pub fn factorize(&self, rng: &mut impl Rng) -> Problem {
         let n = (0..TRIES)
             .map(|_| self.factorize.sample(rng))
-            .find(|&n| !is_prime(n as u64))
+            .find(|&n| !is_prime(n.cast_unsigned()))
             .unwrap_or(4);
         Problem::Factorize { n }
     }
@@ -114,7 +114,7 @@ mod tests {
         for p in many(|rng| s.is_prime(rng)) {
             let Problem::IsPrime { n } = p else { panic!() };
             assert!(s.primes.contains(n));
-            if is_prime(n as u64) {
+            if is_prime(n.cast_unsigned()) {
                 primes += 1;
             } else {
                 assert!(n % 2 != 0 && n % 5 != 0, "{n} is given away");
@@ -130,7 +130,10 @@ mod tests {
             let Problem::Factorize { n } = p else {
                 panic!()
             };
-            assert!(s.factorize.contains(n) && !is_prime(n as u64), "{n}");
+            assert!(
+                s.factorize.contains(n) && !is_prime(n.cast_unsigned()),
+                "{n}"
+            );
         }
     }
 }

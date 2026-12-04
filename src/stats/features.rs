@@ -1,8 +1,7 @@
 //! What a problem exercises: the skills an attempt says something about.
 //!
-//! Features are derived from a problem's operands whenever history is
-//! loaded rather than stored with it, so they can be improved later
-//! without rewriting any history.
+//! Features are derived from a problem's operands whenever history is loaded rather than stored
+//! with it, so they can be improved later without rewriting any history.
 
 use std::fmt;
 
@@ -10,24 +9,23 @@ use crate::problem::{Op, Problem};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Feature {
-    /// This exact question, with the operands of `+` and `×` in order, so
-    /// 7 × 38 and 38 × 7 count as the same item.
+    /// This exact question, with the operands of `+` and `×` in order, so 7 × 38 and 38 × 7 count
+    /// as the same item.
     Item(Problem),
-    /// A single-digit multiplication fact used along the way, smaller digit
-    /// first. 47 × 8 uses 4 × 8 and 7 × 8. Facts with 0 or 1 are left out.
+    /// A single-digit multiplication fact used along the way, smaller digit first. 47 × 8 uses 4 ×
+    /// 8 and 7 × 8. Facts with 0 or 1 are left out.
     Fact(u8, u8),
     /// The number of carries in an addition.
     Carries(u8),
     /// The number of borrows in a subtraction.
     Borrows(u8),
-    /// The last digits of the two numbers in an addition, smaller first:
-    /// 47 + 38 adds 7 and 8.
+    /// The last digits of the two numbers in an addition, smaller first: 47 + 38 adds 7 and 8.
     UnitsAdded(u8, u8),
-    /// The last digits in a subtraction, of what is taken from and then
-    /// of what is taken: 85 − 38 takes 8 from 5, which needs a borrow.
+    /// The last digits in a subtraction, of what is taken from and then of what is taken: 85 − 38
+    /// takes 8 from 5, which needs a borrow.
     UnitsTaken(u8, u8),
-    /// Multiplying by this number, from 2 to 12: its times table, and
-    /// the same table stretched, as in 7 × 38.
+    /// Multiplying by this number, from 2 to 12: its times table, and the same table stretched, as
+    /// in 7 × 38.
     Times(u8),
     /// Dividing by this number, from 2 to 12.
     DividedBy(u8),
@@ -39,8 +37,8 @@ pub enum Feature {
     Trick(Trick),
 }
 
-/// A shape of question that people answer with a shortcut rather than
-/// head on. Being slow at one usually means not using the shortcut.
+/// A shape of question that people answer with a shortcut rather than head on. Being slow at one
+/// usually means not using the shortcut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Trick {
     /// 47 + 29: adding a number that ends in 8 or 9.
@@ -57,8 +55,7 @@ pub enum Trick {
     RoundFactor,
     /// 16 × 35: an even number times one that ends in 5.
     DoubleAndHalve,
-    /// 47 × 53: two numbers the same distance either side of an easy
-    /// square.
+    /// 47 × 53: two numbers the same distance either side of an easy square.
     DifferenceOfSquares,
     /// 35²: squaring a number that ends in 5.
     SquareEndingInFive,
@@ -184,13 +181,20 @@ pub fn features(problem: &Problem) -> Vec<Feature> {
                     .collect();
                 tables.sort_unstable();
                 tables.dedup();
-                out.extend(tables.into_iter().map(|n| Feature::Times(n as u8)));
+                out.extend(
+                    tables
+                        .into_iter()
+                        .filter_map(|n| u8::try_from(n).ok())
+                        .map(Feature::Times),
+                );
             }
             // A division undoes a multiplication: quotient × divisor.
             Op::Div if rhs != 0 => {
                 out.extend(facts(lhs / rhs, rhs));
                 if TABLES.contains(&rhs) {
-                    out.push(Feature::DividedBy(rhs as u8));
+                    out.push(Feature::DividedBy(
+                        u8::try_from(rhs).expect("a times table"),
+                    ));
                 }
             }
             Op::Div => {}
@@ -235,7 +239,7 @@ pub fn tricks(problem: &Problem) -> Vec<Trick> {
             add(near_round(lhs) || near_round(rhs), Trick::MultiplyNearRound);
             add(halves(lhs, rhs) || halves(rhs, lhs), Trick::DoubleAndHalve);
             // The middle must be easy to square, and the gap small.
-            let (middle, gap) = ((lhs + rhs) / 2, (lhs - rhs).abs() / 2);
+            let (middle, gap) = (i64::midpoint(lhs, rhs), (lhs - rhs).abs() / 2);
             let symmetric = (lhs + rhs) % 2 == 0 && middle >= 15 && middle % 5 == 0;
             add(
                 symmetric && (1..=5).contains(&gap),
@@ -248,18 +252,20 @@ pub fn tricks(problem: &Problem) -> Vec<Trick> {
     out
 }
 
-/// How long the numbers in an arithmetic problem are, as digit counts.
-/// Problems of one kind and size are about as hard as each other, so
-/// times are compared within a size: 12 × 97 against other two-digit by
-/// two-digit products, not against 2 × 3.
+/// How long the numbers in an arithmetic problem are, as digit counts. Problems of one kind and
+/// size are about as hard as each other, so times are compared within a size: 12 × 97 against other
+/// two-digit by two-digit products, not against 2 × 3.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Size(pub u8, pub u8);
 
 impl Size {
-    /// The size of `problem`, if it is arithmetic: the longer operand
-    /// first for `+` and `×`, what is taken from and what is taken for
-    /// `−`, and the answer and the divisor for `÷`.
+    /// The size of `problem`, if it is arithmetic: the longer operand first for `+` and `×`, what
+    /// is taken from and what is taken for `−`, and the answer and the divisor for `÷`.
     pub fn of(problem: &Problem) -> Option<Self> {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "ilog10 of a u64 is at most 19"
+        )]
         let len = |n: i64| n.unsigned_abs().checked_ilog10().map_or(1, |d| d as u8 + 1);
         let (op, lhs, rhs) = problem.arithmetic()?;
         let (a, b) = match op {
@@ -271,8 +277,7 @@ impl Size {
     }
 }
 
-/// `problem` with the operands of commutative operations in ascending
-/// order.
+/// `problem` with the operands of commutative operations in ascending order.
 pub fn canonical(problem: &Problem) -> Problem {
     match *problem {
         Problem::Add { lhs, rhs } => Problem::Add {
@@ -293,7 +298,7 @@ pub fn canonical(problem: &Problem) -> Problem {
 
 /// The last digit of a number that is not negative.
 fn units(n: i64) -> u8 {
-    (n % 10) as u8
+    u8::try_from(n.rem_euclid(10)).expect("a digit")
 }
 
 fn digits(n: i64) -> impl Iterator<Item = u8> {
@@ -321,8 +326,9 @@ pub fn carries(a: i64, b: i64) -> u8 {
     let (mut a, mut b) = (a.unsigned_abs(), b.unsigned_abs());
     let (mut carry, mut count) = (0, 0);
     while a > 0 || b > 0 {
-        carry = u64::from(a % 10 + b % 10 + carry >= 10);
-        count += carry as u8;
+        let carried = a % 10 + b % 10 + carry >= 10;
+        carry = u64::from(carried);
+        count += u8::from(carried);
         (a, b) = (a / 10, b / 10);
     }
     count
@@ -333,8 +339,9 @@ pub fn borrows(a: i64, b: i64) -> u8 {
     let (mut a, mut b) = (a.unsigned_abs(), b.unsigned_abs());
     let (mut borrow, mut count) = (0, 0);
     while a > 0 || b > 0 {
-        borrow = u64::from(a % 10 < b % 10 + borrow);
-        count += borrow as u8;
+        let borrowed = a % 10 < b % 10 + borrow;
+        borrow = u64::from(borrowed);
+        count += u8::from(borrowed);
         (a, b) = (a / 10, b / 10);
     }
     count
@@ -371,7 +378,7 @@ mod tests {
             ]
         );
         // Facts with 0 or 1 are not worth tracking.
-        assert!(facts(10, 31).is_empty());
+        assert_eq!(facts(10, 31).len(), 0);
     }
 
     #[test]
@@ -398,7 +405,7 @@ mod tests {
         assert_eq!(times(7, 8), [Feature::Times(7), Feature::Times(8)]);
         assert_eq!(times(7, 7), [Feature::Times(7)]);
         assert_eq!(times(12, 97), [Feature::Times(12)]);
-        assert!(times(13, 97).is_empty());
+        assert_eq!(times(13, 97).len(), 0);
         let by_13 = Problem::Div { lhs: 26, rhs: 13 };
         assert!(
             !features(&by_13)
@@ -407,8 +414,7 @@ mod tests {
         );
     }
 
-    /// Each trick, with questions that invite it and near misses that do
-    /// not.
+    /// Each trick, with questions that invite it and near misses that do not.
     #[test]
     fn tricks_are_recognised() {
         let add = |lhs, rhs| Problem::Add { lhs, rhs };

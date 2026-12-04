@@ -1,11 +1,10 @@
-//! Questions drawn at twice the height of the terminal's font, which no
-//! terminal can be relied on to scale.
+//! Questions drawn at twice the height of the terminal's font, which no terminal can be relied on
+//! to scale.
 //!
-//! The pixels are octants: the Unicode block characters that split a
-//! cell into two columns of four. A terminal cell is about twice as tall
-//! as it is wide, so octant pixels are square, and a font seven pixels
-//! tall fits in two rows of cells with a pixel to spare. That is small
-//! enough to read as large text rather than as a picture of text.
+//! The pixels are octants: the Unicode block characters that split a cell into two columns of four.
+//! A terminal cell is about twice as tall as it is wide, so octant pixels are square, and a font
+//! seven pixels tall fits in two rows of cells with a pixel to spare. That is small enough to read
+//! as large text rather than as a picture of text.
 //!
 //! Octants are recent (Unicode 16). Terminals that draw block characters
 //! themselves, as Ghostty and Kitty do, show them whatever the font;
@@ -40,8 +39,8 @@ const SMALL_HEIGHT: usize = 5;
 const GAP: usize = 1;
 const WORD: usize = 4;
 
-/// The rows of `c`, as `#` (on) and `.` (off), or `None` if the font
-/// cannot draw it. Glyphs differ in width.
+/// The rows of `c`, as `#` (on) and `.` (off), or `None` if the font cannot draw it. Glyphs differ
+/// in width.
 #[rustfmt::skip]
 fn glyph(c: char) -> Option<[&'static str; HEIGHT]> {
     Some(match c {
@@ -97,8 +96,7 @@ pub struct Picture {
     pub axis: usize,
 }
 
-/// Draws `expr`, or returns `None` if it uses a character the font does
-/// not have.
+/// Draws `expr`, or returns `None` if it uses a character the font does not have.
 pub fn draw(expr: &Expr) -> Option<Picture> {
     match expr {
         // Spacing between pieces is the row's job.
@@ -161,8 +159,7 @@ fn pow(base: &Picture, exp: &Expr) -> Option<Picture> {
     })
 }
 
-/// Numerator and denominator centred over and under a bar a pixel
-/// longer than either at each end.
+/// Numerator and denominator centred over and under a bar a pixel longer than either at each end.
 fn frac(num: &Picture, den: &Picture) -> Picture {
     let (num, den) = (&num.bitmap, &den.bitmap);
     let width = num.width().max(den.width()) + 2;
@@ -174,8 +171,7 @@ fn frac(num: &Picture, den: &Picture) -> Picture {
     Picture { bitmap, axis: bar }
 }
 
-/// A radical: a tick, a stroke leaning up to the right, and a bar over
-/// what is under the root.
+/// A radical: a tick, a stroke leaning up to the right, and a bar over what is under the root.
 fn sqrt(inner: &Picture) -> Picture {
     const RADICAL: usize = 5;
     let height = inner.bitmap.height() + 1 + GAP;
@@ -193,9 +189,9 @@ fn sqrt(inner: &Picture) -> Picture {
     }
 }
 
-/// A picture drawn in octants, centred across its area, with its axis
-/// on the same pixel row whatever the picture: the one that puts a
-/// single line of text exactly in the two middle rows of cells.
+/// A picture drawn in octants, centred across its area, with its axis on the same pixel row
+/// whatever the picture: the one that puts a single line of text exactly in the two middle rows of
+/// cells.
 pub struct Drawn<'a> {
     picture: &'a Picture,
     style: Style,
@@ -206,8 +202,8 @@ impl<'a> Drawn<'a> {
         Self { picture, style }
     }
 
-    /// The pixel row the axis goes on in an area `rows` cells high: the
-    /// one that puts a single line in the middle `ROWS`.
+    /// The pixel row the axis goes on in an area `rows` cells high: the one that puts a single line
+    /// in the middle `ROWS`.
     fn axis_row(rows: u16) -> usize {
         (usize::from(rows) * DOWN / 2 + HEIGHT / 2).saturating_sub(DOWN)
     }
@@ -395,8 +391,8 @@ mod tests {
         );
     }
 
-    /// Every question the default settings ask can be drawn, fits in the
-    /// rows set aside for the tallest, and has its axis on one row.
+    /// Every question the default settings ask can be drawn, fits in the rows set aside for the
+    /// tallest, and has its axis on one row.
     #[test]
     fn every_question_draws_in_six_rows() {
         let settings = Settings::default();

@@ -1,9 +1,8 @@
 //! Practice history, kept as JSON Lines: one JSON object per line.
 //!
-//! `attempts.jsonl` gets a row per question answered, and `sessions.jsonl`
-//! a row per session. Rows are appended as they happen, so a crash loses
-//! at most the line being written, and the files are easy to inspect or
-//! process with other tools.
+//! `attempts.jsonl` gets a row per question answered, and `sessions.jsonl` a row per session. Rows
+//! are appended as they happen, so a crash loses at most the line being written, and the files are
+//! easy to inspect or process with other tools.
 
 use std::{
     fs::{self, OpenOptions},
@@ -61,8 +60,8 @@ pub struct SessionRecord {
     /// How problems were chosen.
     #[serde(default)]
     pub mode: Mode,
-    /// The problem settings the session used, kept as plain JSON so that
-    /// old rows still load after the settings change shape.
+    /// The problem settings the session used, kept as plain JSON so that old rows still load after
+    /// the settings change shape.
     pub problems: serde_json::Value,
 }
 
@@ -117,8 +116,8 @@ impl Store {
         }
     }
 
-    /// Deletes every attempt and session. Nothing else in the folder is
-    /// touched, and having nothing to delete is not an error.
+    /// Deletes every attempt and session. Nothing else in the folder is touched, and having nothing
+    /// to delete is not an error.
     pub fn clear(&self) -> Result<()> {
         for path in [self.attempts_path(), self.sessions_path()] {
             match fs::remove_file(&path) {
@@ -145,8 +144,8 @@ impl Store {
         self.append(&self.sessions_path(), session)
     }
 
-    /// Every attempt on record. A row whose problem has no answer, as
-    /// only editing the file by hand could leave, counts as damaged.
+    /// Every attempt on record. A row whose problem has no answer, as only editing the file by hand
+    /// could leave, counts as damaged.
     pub fn attempts(&self) -> Result<Loaded<Attempt>> {
         let mut loaded: Loaded<Attempt> = read(&self.attempts_path())?;
         let read = loaded.rows.len();
@@ -247,7 +246,7 @@ mod tests {
     fn appends_and_reads_back() {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::new(dir.path().join("nested"));
-        assert!(store.attempts().unwrap().rows.is_empty());
+        assert_eq!(store.attempts().unwrap().rows.len(), 0);
 
         let first = attempt();
         let second = Attempt {
@@ -292,7 +291,7 @@ mod tests {
             .apply(&Change::Save(Record::Session(session())))
             .unwrap();
         assert_eq!(store.sessions().unwrap().rows, [session()]);
-        assert!(store.attempts().unwrap().rows.is_empty());
+        assert_eq!(store.attempts().unwrap().rows.len(), 0);
         // Rows written before sessions recorded how they were played.
         let old = r#"{"id":"a","start":"2026-11-13T10:00:00Z","end":"2026-11-13T10:02:00Z","duration":120,"score":3,"completed":false,"problems":{}}"#;
         let old: SessionRecord = serde_json::from_str(old).unwrap();
@@ -311,8 +310,8 @@ mod tests {
         store.append_session(&session()).unwrap();
         fs::write(dir.path().join("notes.txt"), "mine").unwrap();
         store.apply(&Change::Clear).unwrap();
-        assert!(store.attempts().unwrap().rows.is_empty());
-        assert!(store.sessions().unwrap().rows.is_empty());
+        assert_eq!(store.attempts().unwrap().rows.len(), 0);
+        assert_eq!(store.sessions().unwrap().rows.len(), 0);
         assert!(!store.attempts_path().exists() && !store.sessions_path().exists());
         assert!(dir.path().join("notes.txt").exists());
         // And it can be written to again.

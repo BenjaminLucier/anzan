@@ -1,7 +1,7 @@
 //! User configuration, read from `config.toml`.
 //!
-//! Every field has a default, so a config file only needs the settings it
-//! changes. Unknown keys are errors, so a typo cannot be silently ignored.
+//! Every field has a default, so a config file only needs the settings it changes. Unknown keys are
+//! errors, so a typo cannot be silently ignored.
 
 use std::{
     path::{Path, PathBuf},
@@ -53,8 +53,8 @@ impl Default for SessionConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Submit {
-    /// As soon as what is typed is correct, without pressing Enter. A wrong
-    /// answer is never final, only slow; Enter still submits one on purpose.
+    /// As soon as what is typed is correct, without pressing Enter. A wrong answer is never final,
+    /// only slow; Enter still submits one on purpose.
     #[default]
     Auto,
     /// Only on Enter, so a wrong answer counts as wrong.
@@ -69,6 +69,7 @@ impl Submit {
         }
     }
 
+    #[must_use]
     pub fn toggled(self) -> Self {
         match self {
             Submit::Auto => Submit::Enter,
@@ -98,8 +99,7 @@ impl Config {
     /// A commented config file holding the defaults, for `anzan config init`.
     pub const TEMPLATE: &str = include_str!("default_config.toml");
 
-    /// Reads the config at `path`, or returns the defaults if there is no
-    /// file there.
+    /// Reads the config at `path`, or returns the defaults if there is no file there.
     pub fn load(path: &Path) -> Result<Self> {
         match std::fs::read_to_string(path) {
             Ok(text) => Self::parse(&text).with_context(|| format!("in {}", path.display())),
@@ -127,8 +127,8 @@ impl Config {
     }
 }
 
-/// `$ANZAN_CONFIG` if set, otherwise `$XDG_CONFIG_HOME/anzan/config.toml`.
-/// XDG paths are used on macOS too, as most command-line tools do.
+/// `$ANZAN_CONFIG` if set, otherwise `$XDG_CONFIG_HOME/anzan/config.toml`. XDG paths are used on
+/// macOS too, as most command-line tools do.
 pub fn config_path() -> Result<PathBuf> {
     if let Some(path) = std::env::var_os("ANZAN_CONFIG") {
         return Ok(path.into());

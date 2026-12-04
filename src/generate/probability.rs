@@ -11,8 +11,7 @@ use crate::problem::Problem;
 pub struct Probability {
     /// How many fair coins are flipped.
     pub flips: Range,
-    /// Odds in an expected-value question are a fraction with one of
-    /// these denominators.
+    /// Odds in an expected-value question are a fraction with one of these denominators.
     pub odds: Range,
     /// Largest stake won or lost, in whole units.
     pub stakes: Range,
@@ -45,12 +44,12 @@ impl Probability {
         }
     }
 
-    /// "Win 30 with chance 1/4, else lose 8". Stakes are multiples of the
-    /// denominator, so the expected value comes out whole.
+    /// "Win 30 with chance 1/4, else lose 8". Stakes are multiples of the denominator, so the
+    /// expected value comes out whole.
     pub fn expected_value(&self, rng: &mut impl Rng) -> Problem {
         let den = self.odds.sample(rng);
-        // Coprime, so both chances are in lowest terms: 1/4 and 3/4, never
-        // 2/4 and 2/4. 1 always qualifies.
+        // Coprime, so both chances are in lowest terms: 1/4 and 3/4, never 2/4 and 2/4. 1 always
+        // qualifies.
         let num = loop {
             let num = rng.random_range(1..den);
             if gcd(num, den) == 1 {

@@ -1,5 +1,12 @@
 //! The numbers the dashboard shows, computed from history.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "statistics over counts and milliseconds, all far below 2^32"
+)]
+
 use std::collections::{BTreeMap, HashMap};
 
 use jiff::{SignedDuration, Timestamp, ToSpan, civil::Date, tz::TimeZone};
@@ -20,15 +27,15 @@ use crate::{
 /// Attempts this recent count as recent.
 pub const RECENT: SignedDuration = SignedDuration::from_hours(7 * 24);
 
-/// Questions seen fewer times than this are not listed as hard, and
-/// skills seen fewer times than `MIN_SKILL` are not listed as weak: a
-/// skill covers many questions, so it has to earn its place with more.
+/// Questions seen fewer times than this are not listed as hard, and skills seen fewer times than
+/// `MIN_SKILL` are not listed as weak: a skill covers many questions, so it has to earn its place
+/// with more.
 const MIN_ITEM: u32 = 2;
 const MIN_SKILL: u32 = 5;
 
-/// Answers a week needs to count in a progress chart: overall, for a kind
-/// (correct ones, since only those are timed), and for a weak spot, which
-/// comes up less often. Fewer, and one odd answer makes a spike.
+/// Answers a week needs to count in a progress chart: overall, for a kind (correct ones, since only
+/// those are timed), and for a weak spot, which comes up less often. Fewer, and one odd answer
+/// makes a spike.
 const MIN_WEEK: u32 = 10;
 const MIN_WEEK_KIND: u32 = 5;
 const MIN_WEEK_WEAK: u32 = 3;
@@ -37,8 +44,8 @@ const MIN_WEEK_WEAK: u32 = 3;
 const WEAK_SPOTS: usize = 100;
 const HARDEST: usize = 10;
 
-/// Everything the dashboard shows, worked out once when it opens so that
-/// drawing it is only drawing.
+/// Everything the dashboard shows, worked out once when it opens so that drawing it is only
+/// drawing.
 #[derive(Debug, Clone)]
 pub struct Report {
     pub now: Timestamp,
@@ -50,8 +57,8 @@ pub struct Report {
     pub kinds: Vec<KindReport>,
     /// Newest first.
     pub sessions: Vec<SessionReport>,
-    /// The settings the next session would have, and the scores of
-    /// finished sessions that had the same.
+    /// The settings the next session would have, and the scores of finished sessions that had the
+    /// same.
     pub settings: Fingerprint,
     pub trend: Vec<u32>,
     /// The average struggle, which every skill is measured against.
@@ -132,8 +139,7 @@ impl Report {
         }
     }
 
-    /// Days in a row with practice, up to today, or up to yesterday if
-    /// today has none yet.
+    /// Days in a row with practice, up to today, or up to yesterday if today has none yet.
     pub fn streak(&self) -> u32 {
         let practised = |d: Date| self.activity.get(&d).is_some_and(|&n| n > 0);
         let mut day = self.today;
@@ -192,8 +198,7 @@ impl KindStats {
     }
 }
 
-/// Stats for every kind practised, in menu order. Attempts from `since`
-/// on count as recent.
+/// Stats for every kind practised, in menu order. Attempts from `since` on count as recent.
 pub fn by_kind<'a>(
     attempts: impl IntoIterator<Item = &'a Attempt>,
     since: Timestamp,
@@ -242,8 +247,8 @@ pub fn percentile(sorted: &[u64], p: f64) -> f64 {
     }
 }
 
-/// Response time against percentile, from 0 to 100, over correct answers:
-/// the point (50, 2.1) means half the answers took 2.1 seconds or less.
+/// Response time against percentile, from 0 to 100, over correct answers: the point (50, 2.1) means
+/// half the answers took 2.1 seconds or less.
 pub fn percentile_curve<'a>(attempts: impl IntoIterator<Item = &'a Attempt>) -> Vec<(f64, f64)> {
     let mut times: Vec<u64> = attempts
         .into_iter()
@@ -285,13 +290,11 @@ impl Speed {
     }
 }
 
-/// What makes sessions comparable: the same length, submit mode, mode
-/// and problems. Scores are only compared between sessions that share
-/// one.
+/// What makes sessions comparable: the same length, submit mode, mode and problems. Scores are only
+/// compared between sessions that share one.
 ///
-/// Problems are the same when the same kinds are asked from the same
-/// ranges. The order kinds are listed in does not matter, and neither
-/// do the ranges of kinds that are not asked.
+/// Problems are the same when the same kinds are asked from the same ranges. The order kinds are
+/// listed in does not matter, and neither do the ranges of kinds that are not asked.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Fingerprint {
     pub duration: u64,
@@ -310,8 +313,8 @@ impl Fingerprint {
         }
     }
 
-    /// The kinds asked, by name, in a fixed order. Empty if the settings
-    /// are in a shape this does not know.
+    /// The kinds asked, by name, in a fixed order. Empty if the settings are in a shape this does
+    /// not know.
     pub fn kinds(&self) -> Vec<String> {
         let problems: serde_json::Value = serde_json::from_str(&self.problems).unwrap_or_default();
         let kinds = problems.get("kinds").and_then(|kinds| kinds.as_array());
@@ -332,9 +335,8 @@ impl Fingerprint {
     }
 }
 
-/// The part of a session's problem settings that decides what it asks:
-/// its kinds, in a fixed order, and the settings those kinds draw on.
-/// Settings in a shape this does not know are kept whole.
+/// The part of a session's problem settings that decides what it asks: its kinds, in a fixed order,
+/// and the settings those kinds draw on. Settings in a shape this does not know are kept whole.
 fn asked(problems: &serde_json::Value) -> serde_json::Value {
     let names = problems
         .get("kinds")
@@ -350,8 +352,8 @@ fn asked(problems: &serde_json::Value) -> serde_json::Value {
     else {
         return problems.clone();
     };
-    // Sorted, not deduplicated: a kind listed twice is asked twice as
-    // often, which is a different session.
+    // Sorted, not deduplicated: a kind listed twice is asked twice as often, which is a different
+    // session.
     names.sort_unstable();
     let mut asked = serde_json::Map::new();
     asked.insert("kinds".to_owned(), names.into());
@@ -389,13 +391,11 @@ pub fn activity<'a>(
     days
 }
 
-/// A heatmap of the single-digit steps one kind of problem is built on:
-/// the times tables for multiplication and division, and the last
-/// digits for addition and subtraction.
+/// A heatmap of the single-digit steps one kind of problem is built on: the times tables for
+/// multiplication and division, and the last digits for addition and subtraction.
 ///
-/// Each kind has its own, from its own attempts. Knowing 7 × 8 and
-/// seeing that 56 ÷ 7 is 8 are different skills, and one grid for both
-/// would hide which of them is slow.
+/// Each kind has its own, from its own attempts. Knowing 7 × 8 and seeing that 56 ÷ 7 is 8 are
+/// different skills, and one grid for both would hide which of them is slow.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DigitGrid {
     pub title: &'static str,
@@ -403,17 +403,15 @@ pub struct DigitGrid {
     pub sign: char,
     /// The digits down the side and along the top.
     pub digits: std::ops::RangeInclusive<u8>,
-    /// Struggle with each pair, a row for each digit, or `None` for a
-    /// pair never seen.
+    /// Struggle with each pair, a row for each digit, or `None` for a pair never seen.
     pub cells: Vec<Vec<Option<Skill>>>,
-    /// The average struggle over the kind, which cells are shaded
-    /// against.
+    /// The average struggle over the kind, which cells are shaded against.
     pub overall: f64,
 }
 
 impl DigitGrid {
-    /// The grid for `kind` from `attempts`, all of that kind, if it is a
-    /// kind with single-digit steps.
+    /// The grid for `kind` from `attempts`, all of that kind, if it is a kind with single-digit
+    /// steps.
     pub fn of<'a>(
         kind: Kind,
         attempts: impl IntoIterator<Item = &'a Attempt, IntoIter: Clone>,
@@ -454,8 +452,8 @@ impl DigitGrid {
     }
 }
 
-/// For each kind, its `n` questions that have been the most struggle,
-/// among those seen at least `min_count` times, hardest first.
+/// For each kind, its `n` questions that have been the most struggle, among those seen at least
+/// `min_count` times, hardest first.
 pub fn hardest(
     model: &SkillModel,
     min_count: u32,
@@ -484,8 +482,7 @@ pub fn hardest(
 pub struct WeakSpot {
     pub feature: Feature,
     pub skill: Skill,
-    /// The attempts that exercised it, newest first, as indices into the
-    /// history.
+    /// The attempts that exercised it, newest first, as indices into the history.
     pub attempts: Vec<usize>,
     pub correct: u32,
     /// Over correct answers, in milliseconds.
@@ -500,9 +497,8 @@ impl WeakSpot {
     }
 }
 
-/// The `n` questions and skills that are the most struggle, weakest
-/// first. Only those above the average count, and only once seen often
-/// enough to mean something.
+/// The `n` questions and skills that are the most struggle, weakest first. Only those above the
+/// average count, and only once seen often enough to mean something.
 pub fn weak_spots(
     attempts: &[Attempt],
     model: &SkillModel,
@@ -589,8 +585,7 @@ fn accuracy(attempts: &[&Attempt]) -> f64 {
     correct as f64 / attempts.len().max(1) as f64
 }
 
-/// The median seconds per correct answer each week, for weeks with at
-/// least `min` correct answers.
+/// The median seconds per correct answer each week, for weeks with at least `min` correct answers.
 pub fn weekly_seconds<'a>(
     attempts: impl IntoIterator<Item = &'a Attempt>,
     tz: &TimeZone,
@@ -610,10 +605,9 @@ pub fn weekly_seconds<'a>(
         .collect()
 }
 
-/// How much effort answers took each week, as a multiple of the average
-/// over everything, the same measure as a weak spot's: 1 is average,
-/// and falling means getting easier. Weeks with fewer than `min`
-/// answers are left out.
+/// How much effort answers took each week, as a multiple of the average over everything, the same
+/// measure as a weak spot's: 1 is average, and falling means getting easier. Weeks with fewer than
+/// `min` answers are left out.
 pub fn weekly_effort<'a>(
     attempts: impl IntoIterator<Item = &'a Attempt>,
     model: &SkillModel,
@@ -636,8 +630,8 @@ pub fn weekly_effort<'a>(
         .collect()
 }
 
-/// What a skill costs: how much longer correct answers that use it take,
-/// as a multiple of the usual time for problems of their kind and size.
+/// What a skill costs: how much longer correct answers that use it take, as a multiple of the usual
+/// time for problems of their kind and size.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cost {
     pub feature: Feature,
@@ -649,9 +643,9 @@ pub struct Cost {
 /// Correct answers a skill needs before its cost is worth showing.
 const MIN_FOR_COST: u32 = 3;
 
-/// The cost of each skill within each kind of problem, dearest first.
-/// Single questions and single-digit steps are left out: the first
-/// have the weak spots list, and the second the kind's grid.
+/// The cost of each skill within each kind of problem, dearest first. Single questions and
+/// single-digit steps are left out: the first have the weak spots list, and the second the kind's
+/// grid.
 pub fn costs(attempts: &[Attempt], baselines: &Baselines) -> BTreeMap<Kind, Vec<Cost>> {
     let mut groups: BTreeMap<(Kind, Feature), (u32, f64)> = BTreeMap::new();
     for a in attempts.iter().filter(|a| a.correct) {
@@ -877,7 +871,7 @@ mod tests {
         assert_ne!(same, base);
         assert_eq!(same.kinds(), ["add", "juggling"]);
         let shapeless = Fingerprint::new(120, Submit::Auto, Mode::Jiyu, &serde_json::Value::Null);
-        assert!(shapeless.kinds().is_empty());
+        assert_eq!(shapeless.kinds().len(), 0);
     }
 
     #[test]
@@ -1005,8 +999,8 @@ mod tests {
 
     #[test]
     fn weak_spots_are_skills_and_questions_above_average() {
-        // Multiplying by 7 is slow whatever it multiplies; 6 × 8 is slow
-        // on its own; everything else, which is most things, is quick.
+        // Multiplying by 7 is slow whatever it multiplies; 6 × 8 is slow on its own; everything
+        // else, which is most things, is quick.
         let mut attempts = Vec::new();
         for round in 0..3 {
             for b in 2..=9 {
@@ -1023,8 +1017,7 @@ mod tests {
         let model = SkillModel::build(&attempts, &Scoring::default(), now());
         let weak = weak_spots(&attempts, &model, &TimeZone::UTC, 100);
         let names: Vec<String> = weak.iter().map(|w| w.feature.to_string()).collect();
-        // The skill leads; the facts it drags down and the one slow
-        // question follow.
+        // The skill leads; the facts it drags down and the one slow question follow.
         assert_eq!(names[0], "multiplying by 7", "{names:?}");
         assert!(names.contains(&"6 × 8".to_owned()), "{names:?}");
         assert!(!names.contains(&"multiplying by 3".to_owned()), "{names:?}");

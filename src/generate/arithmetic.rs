@@ -1,7 +1,7 @@
 //! The four basic operations.
 //!
-//! Subtraction and division are generated as addition and multiplication
-//! run backwards, so answers are never negative and divisions are exact.
+//! Subtraction and division are generated as addition and multiplication run backwards, so answers
+//! are never negative and divisions are exact.
 
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -11,8 +11,8 @@ use crate::problem::Problem;
 
 /// Settings for addition and subtraction.
 ///
-/// An addition draws each operand from its range. A subtraction turns
-/// `a + b = c` into `c − b`, so its answer always lies in `lhs`.
+/// An addition draws each operand from its range. A subtraction turns `a + b = c` into `c − b`, so
+/// its answer always lies in `lhs`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct AddSub {
@@ -46,9 +46,8 @@ impl AddSub {
 
 /// Settings for multiplication and division.
 ///
-/// A multiplication draws each operand from its range. A division turns
-/// `a × b = c` into `c ÷ a`, so it divides exactly by a number from `lhs`
-/// and its answer lies in `rhs`.
+/// A multiplication draws each operand from its range. A division turns `a × b = c` into `c ÷ a`,
+/// so it divides exactly by a number from `lhs` and its answer lies in `rhs`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MulDiv {
@@ -83,8 +82,8 @@ impl MulDiv {
     }
 }
 
-/// Settings for long multiplication: by default a two- or three-digit
-/// number times a two-digit one, such as 47 × 38 or 365 × 24.
+/// Settings for long multiplication: by default a two- or three-digit number times a two-digit one,
+/// such as 47 × 38 or 365 × 24.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LongMul {

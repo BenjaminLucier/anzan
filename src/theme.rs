@@ -8,8 +8,7 @@
 //! <https://github.com/tinted-theming/schemes>, so any of those can be
 //! dropped into the themes folder as a `.yaml` file.
 //!
-//! The palettes bundled here, and their licenses, are listed in
-//! `THEMES.md`.
+//! The palettes bundled here, and their licenses, are listed in `THEMES.md`.
 
 use std::{fs, path::Path};
 
@@ -27,8 +26,8 @@ pub struct Theme {
     pub name: String,
     /// `None` uses the terminal's own colours.
     palette: Option<Palette>,
-    /// Whether the terminal shows 24-bit colour. Without it, palette
-    /// colours are rounded to the nearest of the standard 256.
+    /// Whether the terminal shows 24-bit colour. Without it, palette colours are rounded to the
+    /// nearest of the standard 256.
     truecolor: bool,
 }
 
@@ -50,6 +49,7 @@ impl Theme {
     }
 
     /// Rounds palette colours to the standard 256 unless `truecolor`.
+    #[must_use]
     pub fn with_truecolor(mut self, truecolor: bool) -> Self {
         self.truecolor = truecolor;
         self
@@ -66,7 +66,7 @@ impl Theme {
 
     /// `rgb` as the terminal can show it.
     fn color(&self, rgb: u32) -> Color {
-        let (r, g, b) = ((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8);
+        let [_, r, g, b] = rgb.to_be_bytes();
         if self.truecolor {
             Color::Rgb(r, g, b)
         } else {
@@ -137,9 +137,9 @@ impl Theme {
         self.fg(0xC, Style::new().fg(Color::Cyan))
     }
 
-    /// Five steps from easier than average, through average, to harder:
-    /// a cool colour fading to neutral, then warming up. The steps
-    /// between are mixed from the palette, so every theme has its own.
+    /// Five steps from easier than average, through average, to harder: a cool colour fading to
+    /// neutral, then warming up. The steps between are mixed from the palette, so every theme has
+    /// its own.
     pub fn heat(&self, level: usize) -> Style {
         const COOL: usize = 0xD;
         const NEUTRAL: usize = 3;
@@ -163,14 +163,14 @@ impl Theme {
 
 /// The colour halfway between `a` and `b`.
 fn mix(a: u32, b: u32) -> u32 {
-    let channel = |shift: u32| (((a >> shift) & 0xff) + ((b >> shift) & 0xff)) / 2;
+    let channel = |shift: u32| u32::midpoint((a >> shift) & 0xff, (b >> shift) & 0xff);
     channel(16) << 16 | channel(8) << 8 | channel(0)
 }
 
 /// Relative luminance of `rgb`, from 0 (black) to 1 (white).
 fn luminance(rgb: u32) -> f64 {
     let channel = |shift: u32| {
-        let c = f64::from((rgb >> shift) as u8) / 255.0;
+        let c = f64::from((rgb >> shift) & 0xff) / 255.0;
         if c <= 0.04045 {
             c / 12.92
         } else {
@@ -180,17 +180,20 @@ fn luminance(rgb: u32) -> f64 {
     0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
 }
 
-/// The closest colour in the xterm 256-colour palette: its 6×6×6 cube or
-/// its grey ramp.
+/// The closest colour in the xterm 256-colour palette: its 6×6×6 cube or its grey ramp.
 fn nearest_256(r: u8, g: u8, b: u8) -> u8 {
     const LEVELS: [u8; 6] = [0, 95, 135, 175, 215, 255];
     let step = |c: u8| {
-        (0..6)
-            .min_by_key(|&i| (i32::from(LEVELS[i]) - i32::from(c)).abs())
+        (0u8..6)
+            .min_by_key(|&i| (i32::from(LEVELS[usize::from(i)]) - i32::from(c)).abs())
             .unwrap_or(0)
     };
     let (ri, gi, bi) = (step(r), step(g), step(b));
-    let cube = (LEVELS[ri], LEVELS[gi], LEVELS[bi]);
+    let cube = (
+        LEVELS[usize::from(ri)],
+        LEVELS[usize::from(gi)],
+        LEVELS[usize::from(bi)],
+    );
     let grey_level = ((u32::from(r) + u32::from(g) + u32::from(b)) / 3).saturating_sub(8) / 10;
     let grey_level = grey_level.min(23) as u8;
     let grey = 8 + 10 * grey_level;
@@ -201,17 +204,16 @@ fn nearest_256(r: u8, g: u8, b: u8) -> u8 {
     if distance((grey, grey, grey)) < distance(cube) {
         232 + grey_level
     } else {
-        16 + 36 * ri as u8 + 6 * gi as u8 + bi as u8
+        16 + 36 * ri + 6 * gi + bi
     }
 }
 
-/// The palettes that come with Anzan, by name. See `THEMES.md` for where
-/// each comes from.
+/// The palettes that come with Anzan, by name. See `THEMES.md` for where each comes from.
 #[rustfmt::skip]
+#[expect(clippy::unreadable_literal, reason = "colours read as #rrggbb")]
 pub const BUNDLED: &[(&str, Palette)] = &[
-    // Catppuccin: base, mantle, surface0, surface1, surface2, text,
-    // rosewater, lavender, red, peach, yellow, green, teal, blue, mauve,
-    // flamingo.
+    // Catppuccin: base, mantle, surface0, surface1, surface2, text, rosewater, lavender, red,
+    // peach, yellow, green, teal, blue, mauve, flamingo.
     ("catppuccin-latte", [
         0xeff1f5, 0xe6e9ef, 0xccd0da, 0xbcc0cc, 0xacb0be, 0x4c4f69, 0xdc8a78, 0x7287fd,
         0xd20f39, 0xfe640b, 0xdf8e1d, 0x40a02b, 0x179299, 0x1e66f5, 0x8839ef, 0xdd7878,
@@ -228,14 +230,14 @@ pub const BUNDLED: &[(&str, Palette)] = &[
         0x1e1e2e, 0x181825, 0x313244, 0x45475a, 0x585b70, 0xcdd6f4, 0xf5e0dc, 0xb4befe,
         0xf38ba8, 0xfab387, 0xf9e2af, 0xa6e3a1, 0x94e2d5, 0x89b4fa, 0xcba6f7, 0xf2cdcd,
     ]),
-    // Dracula: background, line highlight, selection, comment, comment,
-    // foreground ×3, red, orange, yellow, green, cyan, purple, pink, orange.
+    // Dracula: background, line highlight, selection, comment, comment, foreground ×3, red, orange,
+    // yellow, green, cyan, purple, pink, orange.
     ("dracula", [
         0x282a36, 0x353747, 0x44475a, 0x6272a4, 0x6272a4, 0xf8f8f2, 0xf8f8f2, 0xf8f8f2,
         0xff5555, 0xffb86c, 0xf1fa8c, 0x50fa7b, 0x8be9fd, 0xbd93f9, 0xff79c6, 0xffb86c,
     ]),
-    // Rosé Pine: base, surface, overlay, muted, subtle, text ×3, love,
-    // rose, gold, foam, pine, iris, rose, love.
+    // Rosé Pine: base, surface, overlay, muted, subtle, text ×3, love, rose, gold, foam, pine,
+    // iris, rose, love.
     ("rose-pine", [
         0x191724, 0x1f1d2e, 0x26233a, 0x6e6a86, 0x908caa, 0xe0def4, 0xe0def4, 0xe0def4,
         0xeb6f92, 0xebbcba, 0xf6c177, 0x9ccfd8, 0x31748f, 0xc4a7e7, 0xebbcba, 0xeb6f92,
@@ -244,8 +246,8 @@ pub const BUNDLED: &[(&str, Palette)] = &[
         0xfaf4ed, 0xfffaf3, 0xf2e9e1, 0x9893a5, 0x797593, 0x464261, 0x464261, 0x464261,
         0xb4637a, 0xd7827e, 0xea9d34, 0x56949f, 0x286983, 0x907aa9, 0xd7827e, 0xb4637a,
     ]),
-    // Solarized: base03 to base3 (reversed for light), then yellow,
-    // orange, red, magenta, violet, blue, cyan, green in base16 order.
+    // Solarized: base03 to base3 (reversed for light), then yellow, orange, red, magenta, violet,
+    // blue, cyan, green in base16 order.
     ("solarized-dark", [
         0x002b36, 0x073642, 0x586e75, 0x657b83, 0x839496, 0x93a1a1, 0xeee8d5, 0xfdf6e3,
         0xdc322f, 0xcb4b16, 0xb58900, 0x859900, 0x2aa198, 0x268bd2, 0x6c71c4, 0xd33682,
@@ -256,8 +258,8 @@ pub const BUNDLED: &[(&str, Palette)] = &[
     ]),
 ];
 
-/// Every theme on offer: the terminal's colours, the bundled palettes,
-/// then any from the themes folder, in that order.
+/// Every theme on offer: the terminal's colours, the bundled palettes, then any from the themes
+/// folder, in that order.
 pub fn catalog(folder: Option<&Path>) -> Vec<Theme> {
     let mut themes = vec![Theme::terminal()];
     themes.extend(BUNDLED.iter().map(|(name, p)| Theme::palette(name, *p)));
@@ -267,10 +269,9 @@ pub fn catalog(folder: Option<&Path>) -> Vec<Theme> {
     themes
 }
 
-/// Which theme in `themes` the `[theme]` settings choose. `name` is a
-/// theme's name, or `auto` to pick `light` or `dark` by the terminal's
-/// background, `is_light`, falling back to the terminal's own colours when
-/// that is unknown.
+/// Which theme in `themes` the `[theme]` settings choose. `name` is a theme's name, or `auto` to
+/// pick `light` or `dark` by the terminal's background, `is_light`, falling back to the terminal's
+/// own colours when that is unknown.
 pub fn choose(
     themes: &[Theme],
     settings: &ThemeConfig,
@@ -311,8 +312,7 @@ pub struct ThemeConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Question {
-    /// Large where the terminal is known to show the characters it is
-    /// drawn with.
+    /// Large where the terminal is known to show the characters it is drawn with.
     #[default]
     Auto,
     /// The size of everything else.
@@ -335,8 +335,8 @@ impl Default for ThemeConfig {
 /// The theme name that follows the terminal's background.
 pub const AUTO: &str = "auto";
 
-/// Base16 or base24 schemes in `folder`, named after their files.
-/// Files that do not parse are skipped.
+/// Base16 or base24 schemes in `folder`, named after their files. Files that do not parse are
+/// skipped.
 fn load_folder(folder: &Path) -> Vec<Theme> {
     let Ok(entries) = fs::read_dir(folder) else {
         return Vec::new();
@@ -355,9 +355,8 @@ fn load_folder(folder: &Path) -> Vec<Theme> {
     themes
 }
 
-/// The sixteen `base0X` colours from a base16 or base24 scheme file,
-/// written either flat or under `palette:`, with or without quotes and
-/// `#`. Extra base24 slots are ignored.
+/// The sixteen `base0X` colours from a base16 or base24 scheme file, written either flat or under
+/// `palette:`, with or without quotes and `#`. Extra base24 slots are ignored.
 pub fn parse_base16(text: &str) -> Option<Palette> {
     let mut palette = [None; 16];
     for line in text.lines() {
@@ -390,7 +389,10 @@ pub fn parse_base16(text: &str) -> Option<Palette> {
 }
 
 #[cfg(test)]
+#[expect(clippy::unreadable_literal, reason = "colours read as #rrggbb")]
 mod tests {
+    use std::fmt::Write as _;
+
     use super::*;
 
     #[test]
@@ -481,14 +483,16 @@ mod tests {
 
     #[test]
     fn parses_base16_schemes_in_both_layouts() {
-        let flat = (0..16)
-            .map(|i| format!("base0{i:X}: \"{:06x}\"\n", i * 0x111111))
-            .collect::<String>();
+        let flat = (0..16).fold(String::new(), |mut s, i| {
+            let _ = writeln!(s, "base0{i:X}: \"{:06x}\"", i * 0x111111);
+            s
+        });
         let nested = format!(
             "system: \"base16\"\nname: \"Test\"\npalette:\n{}",
-            (0..16)
-                .map(|i| format!("  base0{i:X}: \"#{:06x}\" # slot {i}\n", i * 0x111111))
-                .collect::<String>()
+            (0..16).fold(String::new(), |mut s, i| {
+                let _ = writeln!(s, "  base0{i:X}: \"#{:06x}\" # slot {i}", i * 0x111111);
+                s
+            })
         );
         for text in [flat, nested] {
             let palette = parse_base16(&text).unwrap();
@@ -501,9 +505,10 @@ mod tests {
     #[test]
     fn loads_schemes_from_a_folder() {
         let dir = tempfile::tempdir().unwrap();
-        let scheme: String = (0..16)
-            .map(|i| format!("base0{i:X}: \"#10{i:02x}20\"\n"))
-            .collect();
+        let scheme = (0..16).fold(String::new(), |mut s, i| {
+            let _ = writeln!(s, "base0{i:X}: \"#10{i:02x}20\"");
+            s
+        });
         fs::write(dir.path().join("gruvbox-dark.yaml"), scheme).unwrap();
         fs::write(dir.path().join("broken.yaml"), "nope").unwrap();
         fs::write(dir.path().join("notes.txt"), "base00: 000000").unwrap();

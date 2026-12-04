@@ -23,9 +23,12 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let config_path = config::config_path()?;
     match cli.command {
-        Some(Command::Config(command)) => run_config(command, &config_path),
+        Some(Command::Config(command)) => run_config(&command, &config_path),
         Some(Command::Export { table, output }) => run_export(table, output.as_deref()),
-        Some(Command::Themes) => run_themes(&config_path),
+        Some(Command::Themes) => {
+            run_themes(&config_path);
+            Ok(())
+        }
         None => {
             let mut config = Config::load(&config_path)?;
             cli.session.apply(&mut config);
@@ -35,10 +38,9 @@ fn main() -> Result<()> {
     }
 }
 
-/// Random unless `$ANZAN_SEED` is set, in which case the same seed asks
-/// the same questions in the same order (given the same settings and
-/// history). Used to record the README's demo, and handy for reproducing
-/// a bug.
+/// Random unless `$ANZAN_SEED` is set, in which case the same seed asks the same questions in the
+/// same order (given the same settings and history). Used to record the README's demo, and handy
+/// for reproducing a bug.
 fn rng() -> Result<StdRng> {
     match std::env::var("ANZAN_SEED") {
         Ok(seed) => {
@@ -81,9 +83,8 @@ fn practice(config: Config, config_path: &Path, start: bool) -> Result<()> {
     ratatui::run(|terminal| run(terminal, app, &store, size))
 }
 
-/// Redraws after every key, and on each whole second while the clock runs.
-/// Saves whatever the app records as soon as it is recorded, and deletes
-/// the history when the app says to.
+/// Redraws after every key, and on each whole second while the clock runs. Saves whatever the app
+/// records as soon as it is recorded, and deletes the history when the app says to.
 fn run(
     terminal: &mut DefaultTerminal,
     mut app: App,
@@ -105,15 +106,19 @@ fn run(
     save(&mut app, store)
 }
 
-/// How to write the question in this terminal. A large question is
-/// drawn out of octants, which a terminal shows only if its font has
-/// them or it draws block characters itself, as Ghostty and Kitty do.
+/// How to write the question in this terminal. A large question is drawn out of octants, which a
+/// terminal shows only if its font has them or it draws block characters itself, as Ghostty and
+/// Kitty do.
 fn question_size(wanted: Question) -> QuestionSize {
     let draws_octants = || {
         let is = |name: &str, value: &str| std::env::var(name).is_ok_and(|v| v.contains(value));
         is("TERM_PROGRAM", "ghostty") || is("TERM", "ghostty") || is("TERM", "kitty")
     };
     match wanted {
+        #[expect(
+            clippy::match_same_arms,
+            reason = "one arm per choice reads as the table it is"
+        )]
         Question::Plain => QuestionSize::Plain,
         Question::Large => QuestionSize::Large,
         Question::Auto if draws_octants() => QuestionSize::Large,
@@ -137,8 +142,8 @@ fn tilde(path: &Path) -> String {
     }
 }
 
-/// Every theme, and which one the config chooses. Asks the terminal for
-/// its background only when the choice depends on it.
+/// Every theme, and which one the config chooses. Asks the terminal for its background only when
+/// the choice depends on it.
 fn themes(config: &Config, config_path: &Path) -> Result<(Vec<Theme>, usize)> {
     let truecolor =
         std::env::var("COLORTERM").is_ok_and(|v| v.contains("truecolor") || v.contains("24bit"));
@@ -160,7 +165,7 @@ fn themes(config: &Config, config_path: &Path) -> Result<(Vec<Theme>, usize)> {
     Ok((themes, current))
 }
 
-fn run_themes(config_path: &Path) -> Result<()> {
+fn run_themes(config_path: &Path) {
     let dir = config::themes_dir(config_path);
     for theme in theme::catalog(Some(&dir)) {
         let kind = match theme.is_light() {
@@ -172,14 +177,13 @@ fn run_themes(config_path: &Path) -> Result<()> {
     }
     println!();
     println!("Add base16 or base24 .yaml schemes to {}", dir.display());
-    Ok(())
 }
 
-fn run_config(command: ConfigCommand, path: &Path) -> Result<()> {
+fn run_config(command: &ConfigCommand, path: &Path) -> Result<()> {
     match command {
         ConfigCommand::Path => println!("{}", path.display()),
         ConfigCommand::Init { force } => {
-            if path.exists() && !force {
+            if path.exists() && !*force {
                 bail!(
                     "{} already exists; pass --force to overwrite it",
                     path.display()

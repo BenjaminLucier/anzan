@@ -78,8 +78,7 @@ impl Powers {
 }
 
 fn is_square(n: i64) -> bool {
-    let root = (n as f64).sqrt().round() as i64;
-    root * root == n
+    u64::try_from(n).is_ok_and(|n| n.isqrt() * n.isqrt() == n)
 }
 
 #[cfg(test)]

@@ -1,16 +1,24 @@
-//! Writes eight months of made-up practice history for one keen user, for
-//! the README's screenshots and demo (see `demo/README.md`).
+//! Writes eight months of made-up practice history for one keen user, for the README's screenshots
+//! and demo (see `demo/README.md`).
 //!
 //! ```sh
 //! cargo run --example demo_data -- target/demo/data
 //! ```
 //!
-//! The history is the same on every run, apart from ending yesterday. It
-//! has a habit with a few gaps and a two-week streak at the end, answers
-//! that speed up over the months, and some deliberate weak spots: the
-//! 7 × 8 family of facts, subtractions that borrow, and additions that
-//! carry. Review and improvement sessions return to the slow questions,
-//! so they repeat often enough to be listed.
+//! The history is the same on every run, apart from ending yesterday. It has a habit with a few
+//! gaps and a two-week streak at the end, answers that speed up over the months, and some
+//! deliberate weak spots: the 7 × 8 family of facts, subtractions that borrow, and additions that
+//! carry. Review and improvement sessions return to the slow questions, so they repeat often enough
+//! to be listed.
+
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::match_same_arms,
+    reason = "made-up numbers, all small and positive, from a table of guesses"
+)]
 
 use std::{env, path::PathBuf};
 
@@ -243,8 +251,8 @@ fn session(
     (record, rows)
 }
 
-/// What a session of this mode would ask next, roughly: review sessions
-/// return to slow questions, and improvement sessions lean towards them.
+/// What a session of this mode would ask next, roughly: review sessions return to slow questions,
+/// and improvement sessions lean towards them.
 fn next_problem(rng: &mut StdRng, setup: &Setup, slow: &[(Problem, f64)]) -> Problem {
     let recent = &slow[slow.len().saturating_sub(300)..];
     match setup.mode {
@@ -287,17 +295,16 @@ fn base_ms(kind: Kind) -> f64 {
     }
 }
 
-/// How much harder than usual this problem is for this user: 1 is
-/// typical, 2 twice as slow.
+/// How much harder than usual this problem is for this user: 1 is typical, 2 twice as slow.
 fn effort(problem: &Problem) -> f64 {
     match *problem {
         Problem::Add { lhs, rhs } => {
             let carries = carries(lhs, rhs);
-            0.8 + 0.35 * carries as f64
+            0.8 + 0.35 * f64::from(carries)
         }
         Problem::Sub { lhs, rhs } => {
             let borrows = borrows(lhs, rhs);
-            0.8 + 0.55 * borrows as f64
+            0.8 + 0.55 * f64::from(borrows)
         }
         Problem::Mul { lhs, rhs } => times(lhs, rhs),
         Problem::Div { lhs, rhs } if rhs != 0 => times(rhs, lhs / rhs) * 1.1,
@@ -305,8 +312,7 @@ fn effort(problem: &Problem) -> f64 {
     }
 }
 
-/// Effort for `table` × `n`: each single-digit fact it needs, with the
-/// weak ones much slower.
+/// Effort for `table` × `n`: each single-digit fact it needs, with the weak ones much slower.
 fn times(table: i64, n: i64) -> f64 {
     let digits: Vec<i64> = n
         .abs()
@@ -356,8 +362,7 @@ fn borrows(a: i64, b: i64) -> u32 {
     count
 }
 
-/// A plausible wrong answer: the last digit off, or the other of yes and
-/// no.
+/// A plausible wrong answer: the last digit off, or the other of yes and no.
 fn mistake(answer: &str) -> Option<String> {
     match answer {
         "y" => return Some("n".into()),
