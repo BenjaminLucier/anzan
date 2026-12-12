@@ -21,7 +21,7 @@ use crate::{
     app::{Item, Menu, Panel, available},
     config::Config,
     drill::Mode,
-    theme::Theme,
+    theme::{ACCENT, GOOD, INFO, MUTED, SELECTED, tui},
 };
 
 /// Width of every panel, borders included.
@@ -30,7 +30,7 @@ const PANEL_WIDTH: u16 = 26;
 /// Most columns of panels to use, however wide the terminal.
 const MAX_COLUMNS: u16 = 4;
 
-pub fn render(menu: &Menu, config: &Config, t: &Theme, frame: &mut Frame, area: Rect) {
+pub fn render(menu: &Menu, config: &Config, frame: &mut Frame, area: Rect) {
     const FOOTER: u16 = 3; // a gap, the mode, the hints
     // Rows between the kanji and the panels, when there is room for both.
     const GAP: u16 = 2;
@@ -51,7 +51,7 @@ pub fn render(menu: &Menu, config: &Config, t: &Theme, frame: &mut Frame, area: 
     .areas(area);
     if show_title {
         frame.render_widget(&title, title_area);
-        frame.buffer_mut().set_style(title_area, t.accent());
+        frame.buffer_mut().set_style(title_area, tui(ACCENT));
     }
 
     let width = PANEL_WIDTH * columns.len() as u16;
@@ -63,7 +63,7 @@ pub fn render(menu: &Menu, config: &Config, t: &Theme, frame: &mut Frame, area: 
             let height = panel_height(panel);
             let rect = Rect::new(grid.x + i as u16 * PANEL_WIDTH, y, PANEL_WIDTH, height)
                 .intersection(grid);
-            render_panel(panel, menu, config, t, panel == focused, frame, rect);
+            render_panel(panel, menu, config, panel == focused, frame, rect);
             y += height;
         }
     }
@@ -79,14 +79,14 @@ pub fn render(menu: &Menu, config: &Config, t: &Theme, frame: &mut Frame, area: 
             m.description()
         ),
     };
-    frame.render_widget(Line::from(about_text).style(t.muted()).centered(), about);
+    frame.render_widget(Line::from(about_text).style(tui(MUTED)).centered(), about);
     let hint = match focused {
         Panel::Mode => "↑↓ mode",
-        Panel::Session => "↑↓ move · Space change · t theme",
+        Panel::Session => "↑↓ move · Space change",
         Panel::Group(_) => "↑↓ move · Space toggle · a all",
     };
     let hint = format!("←→ panel · {hint} · r reset · Enter start · d stats");
-    frame.render_widget(Line::from(hint).style(t.muted()).centered(), hints);
+    frame.render_widget(Line::from(hint).style(tui(MUTED)).centered(), hints);
 }
 
 /// The panels in each column for a terminal `width` cells wide: modes and session first, then the
@@ -133,13 +133,12 @@ fn render_panel(
     panel: Panel,
     menu: &Menu,
     config: &Config,
-    t: &Theme,
     focused: bool,
     frame: &mut Frame,
     area: Rect,
 ) {
     let number = Panel::all().position(|p| p == panel).unwrap_or(0) + 1;
-    let border = t.border(focused);
+    let border = super::border(focused);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(border)
@@ -150,12 +149,12 @@ fn render_panel(
     let lines: Vec<Line> = panel
         .items()
         .into_iter()
-        .map(|item| item_line(item, config, t, selected == Some(item), inner.width))
+        .map(|item| item_line(item, config, selected == Some(item), inner.width))
         .collect();
     frame.render_widget(Text::from(lines), inner);
 }
 
-fn item_line(item: Item, config: &Config, t: &Theme, selected: bool, width: u16) -> Line<'static> {
+fn item_line(item: Item, config: &Config, selected: bool, width: u16) -> Line<'static> {
     let spans: Vec<Span> = match item {
         Item::Mode(mode) => {
             let current = config.session.mode == mode;
@@ -166,27 +165,30 @@ fn item_line(item: Item, config: &Config, t: &Theme, selected: bool, width: u16)
             if !available(mode, config) {
                 // Listed, so that it can be found, but greyed out.
                 let text = format!(" ○ {kanji} {} · off", mode.label());
-                return pad(vec![Span::from(text).style(t.muted())], width, selected, t);
+                return pad(vec![Span::from(text).style(tui(MUTED))], width, selected);
             }
             vec![
-                Span::from(format!(" {mark} ")).style(if current { t.accent() } else { t.muted() }),
-                Span::from(format!("{kanji} ")).style(t.accent()),
+                Span::from(format!(" {mark} ")).style(if current {
+                    tui(ACCENT)
+                } else {
+                    tui(MUTED)
+                }),
+                Span::from(format!("{kanji} ")).style(tui(ACCENT)),
                 if current {
-                    label.style(t.accent().bold())
+                    label.style(tui(ACCENT).bold())
                 } else {
                     label
                 },
             ]
         }
-        Item::Duration => setting(t, "Duration", &clock(config.session.duration()), width),
-        Item::Submit => setting(t, "Submit", config.session.submit.name(), width),
-        Item::Theme => setting(t, "Theme", &t.name, width),
+        Item::Duration => setting("Duration", &clock(config.session.duration()), width),
+        Item::Submit => setting("Submit", config.session.submit.name(), width),
         Item::Kind(kind) => {
             let on = config.problems.kinds.contains(&kind);
             let (mark, style) = if on {
-                ("[x]", t.good())
+                ("[x]", tui(GOOD))
             } else {
-                ("[ ]", t.muted())
+                ("[ ]", tui(MUTED))
             };
             vec![
                 Span::from(" "),
@@ -195,18 +197,18 @@ fn item_line(item: Item, config: &Config, t: &Theme, selected: bool, width: u16)
             ]
         }
     };
-    pad(spans, width, selected, t)
+    pad(spans, width, selected)
 }
 
 /// `spans` filled out to `width`, so that a selection shows as a bar.
-fn pad(mut spans: Vec<Span<'static>>, width: u16, selected: bool, t: &Theme) -> Line<'static> {
+fn pad(mut spans: Vec<Span<'static>>, width: u16, selected: bool) -> Line<'static> {
     let used: usize = spans.iter().map(Span::width).sum();
     spans.push(Span::from(
         " ".repeat(usize::from(width).saturating_sub(used)),
     ));
     let line = Line::from(spans);
     if selected {
-        line.patch_style(t.selected())
+        line.patch_style(tui(SELECTED))
     } else {
         line
     }
@@ -214,7 +216,7 @@ fn pad(mut spans: Vec<Span<'static>>, width: u16, selected: bool, t: &Theme) -> 
 
 /// `label` on the left and `value` on the right of a row `width` wide. A value too long for the row
 /// is cut short with an ellipsis, rather than running under the border.
-fn setting(t: &Theme, label: &str, value: &str, width: u16) -> Vec<Span<'static>> {
+fn setting(label: &str, value: &str, width: u16) -> Vec<Span<'static>> {
     // A space before the label, between the two, and after the value.
     let room = usize::from(width).saturating_sub(3 + label.len());
     let value: String = if value.chars().count() > room {
@@ -226,7 +228,7 @@ fn setting(t: &Theme, label: &str, value: &str, width: u16) -> Vec<Span<'static>
     let pad = room.saturating_sub(value.chars().count());
     vec![
         Span::from(format!(" {label}{} ", " ".repeat(pad))),
-        Span::from(format!("{value} ")).style(t.info()),
+        Span::from(format!("{value} ")).style(tui(INFO)),
     ]
 }
 
@@ -248,14 +250,16 @@ mod tests {
 
     #[test]
     fn settings_fill_their_row_and_no_more() {
-        let t = Theme::terminal();
         let text = |value: &str| -> String {
-            let spans = setting(&t, "Theme", value, 24);
+            let spans = setting("Submit", value, 24);
             spans.iter().map(|s| s.content.as_ref()).collect()
         };
-        assert_eq!(text("auto"), " Theme             auto ");
-        assert_eq!(text("catppuccin-macchiato"), " Theme catppuccin-macc… ");
-        for value in ["a", "rose-pine-dawn", "catppuccin-macchiato"] {
+        assert_eq!(text("auto"), " Submit            auto ");
+        assert_eq!(
+            text("a-very-long-setting-value"),
+            " Submit a-very-long-se… "
+        );
+        for value in ["a", "enter", "a-very-long-setting-value"] {
             assert_eq!(text(value).chars().count(), 24, "{value}");
         }
     }
@@ -264,7 +268,7 @@ mod tests {
     fn columns_are_balanced() {
         let heights =
             |width| -> Vec<u16> { arrange(width).iter().map(|c| column_height(c)).collect() };
-        assert_eq!(heights(PANEL_WIDTH * 4), [14, 13, 11, 10]);
-        assert_eq!(heights(80), [14, 18, 16]);
+        assert_eq!(heights(PANEL_WIDTH * 4), [13, 13, 11, 10]);
+        assert_eq!(heights(80), [13, 18, 16]);
     }
 }

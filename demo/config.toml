@@ -1,0 +1,5 @@
+# The config the README's screenshots and demo are recorded with (see record.sh).
+[display]
+# VHS's terminal can't show the octant characters the large question is drawn with (see
+# demo/README.md), so the recordings show the question at the size of everything else.
+question = "plain"

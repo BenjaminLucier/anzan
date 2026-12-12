@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Records the README's screenshots (docs/images/{mocha,latte}/) and demo
+# Records the README's screenshots (docs/images/{dark,light}/) and demo
 # GIF (docs/images/demo.gif) with VHS, each from a fresh demo history.
-# Needs vhs and the Iosevka font, and ffmpeg (which vhs installs); see
-# demo/README.md.
+# Anzan has no colour themes of its own: it draws in the terminal's colours,
+# so each set is recorded in a VHS terminal with a dark or a light scheme.
+# Needs vhs and ffmpeg; see demo/README.md.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -14,18 +15,19 @@ cargo build --release --locked --quiet
 cargo build --release --locked --quiet --example demo_data
 export PATH="$root/target/release:$PATH"
 
-# record TAPE THEME VHS_THEME
+# record TAPE SET TERMINAL_SCHEME: SET is dark or light, the folder the
+# screenshots go in; TERMINAL_SCHEME is the VHS terminal's colour scheme.
 record() {
   local tape="$tmp/$1-$2.tape" data="$tmp/data-$1-$2"
-  sed -e "s|@OUT@|$out|g" -e "s|@TMP@|$tmp|g" -e "s|@THEME@|$2|g" -e "s|@VHS_THEME@|$3|g" \
+  sed -e "s|@OUT@|$out|g" -e "s|@TMP@|$tmp|g" -e "s|@SET@|$2|g" -e "s|@SCHEME@|$3|g" \
     "demo/$1.tape" > "$tape"
   "$root/target/release/examples/demo_data" "$data"
   mkdir -p "$out/$2"
   echo "recording $1 ($2)"
-  ANZAN_DATA_DIR="$data" ANZAN_CONFIG="$root/demo/$2.toml" vhs --quiet "$tape"
+  ANZAN_DATA_DIR="$data" ANZAN_CONFIG="$root/demo/config.toml" vhs --quiet "$tape"
 }
 
-# questions THEME: the four question screenshots, cropped to the question
+# questions SET: the four question screenshots, cropped to the question
 # and tiled two by two.
 questions() {
   local crop="crop=800:420:400:210"
@@ -36,8 +38,8 @@ questions() {
     "$out/$1/questions.png"
 }
 
-record screenshots mocha "Catppuccin Mocha"
-questions mocha
-record screenshots latte "Catppuccin Latte"
-questions latte
-record demo mocha "Catppuccin Mocha"
+record screenshots dark "Catppuccin Mocha"
+questions dark
+record screenshots light "Catppuccin Latte"
+questions light
+record demo dark "Catppuccin Mocha"

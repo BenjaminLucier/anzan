@@ -1,7 +1,9 @@
 //! User configuration, read from `config.toml`.
 //!
 //! Every field has a default, so a config file only needs the settings it changes. Unknown keys are
-//! errors, so a typo cannot be silently ignored.
+//! errors, so a typo cannot be silently ignored, with one exception: the `[theme]` section of
+//! earlier versions still loads. Its colour settings are ignored, since the terminal's own colours
+//! are the theme now, and its `question` setting moved to `[display]`.
 
 use std::{
     path::{Path, PathBuf},
@@ -16,17 +18,87 @@ use crate::{
     drill::{DrillConfig, Mode},
     generate::Settings,
     stats::Scoring,
-    theme::ThemeConfig,
 };
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(from = "ConfigFile")]
 pub struct Config {
     pub session: SessionConfig,
     pub problems: Settings,
     pub drill: DrillConfig,
     pub scoring: Scoring,
-    pub theme: ThemeConfig,
+    pub display: DisplayConfig,
+}
+
+/// The config file as written, which may still hold an earlier version's `[theme]` section.
+#[derive(Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct ConfigFile {
+    session: SessionConfig,
+    problems: Settings,
+    drill: DrillConfig,
+    scoring: Scoring,
+    display: Option<DisplayConfig>,
+    theme: Option<LegacyTheme>,
+}
+
+impl Default for ConfigFile {
+    fn default() -> Self {
+        let config = Config::default();
+        Self {
+            session: config.session,
+            problems: config.problems,
+            drill: config.drill,
+            scoring: config.scoring,
+            display: None,
+            theme: None,
+        }
+    }
+}
+
+impl From<ConfigFile> for Config {
+    fn from(file: ConfigFile) -> Self {
+        let legacy = file
+            .theme
+            .and_then(|theme| theme.question)
+            .map(|question| DisplayConfig { question });
+        Self {
+            session: file.session,
+            problems: file.problems,
+            drill: file.drill,
+            scoring: file.scoring,
+            display: file.display.or(legacy).unwrap_or_default(),
+        }
+    }
+}
+
+/// The `[theme]` section of versions up to 0.2, accepted so their config files still load. The
+/// colour settings are ignored; `question` applies unless `[display]` is there too.
+#[derive(Deserialize)]
+struct LegacyTheme {
+    question: Option<Question>,
+    #[serde(flatten)]
+    _ignored: toml::Table,
+}
+
+/// The `[display]` section: how things are drawn.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct DisplayConfig {
+    pub question: Question,
+}
+
+/// How large to write the question on the practice screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Question {
+    /// Large where the terminal is known to show the characters it is drawn with.
+    #[default]
+    Auto,
+    /// The size of everything else.
+    Plain,
+    /// Large, whether or not the terminal is known to manage it.
+    Large,
 }
 
 /// The `[session]` section: how the next session runs.
@@ -137,14 +209,6 @@ pub fn config_path() -> Result<PathBuf> {
     Ok(dirs.config_dir().join("anzan").join("config.toml"))
 }
 
-/// The folder of extra colour themes, `themes/` beside the config file.
-pub fn themes_dir(config_path: &Path) -> PathBuf {
-    config_path
-        .parent()
-        .unwrap_or(Path::new("."))
-        .join("themes")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,6 +269,31 @@ mod tests {
     #[test]
     fn template_holds_the_defaults() {
         assert_eq!(Config::parse(Config::TEMPLATE).unwrap(), Config::default());
+    }
+
+    #[test]
+    fn an_old_theme_section_still_loads() {
+        let config = Config::parse(
+            r#"
+            [theme]
+            name = "auto"
+            light = "catppuccin-latte"
+            dark = "dracula"
+            "#,
+        )
+        .unwrap();
+        assert_eq!(config, Config::default(), "the colour settings are ignored");
+        let config = Config::parse("[theme]\nname = \"dracula\"\nquestion = \"large\"").unwrap();
+        assert_eq!(
+            config.display.question,
+            Question::Large,
+            "question moved to [display]"
+        );
+        let config =
+            Config::parse("[theme]\nquestion = \"large\"\n[display]\nquestion = \"plain\"")
+                .unwrap();
+        assert_eq!(config.display.question, Question::Plain, "[display] wins");
+        assert!(Config::parse("[display]\nname = \"dracula\"").is_err());
     }
 
     #[test]

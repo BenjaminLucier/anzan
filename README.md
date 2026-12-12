@@ -70,8 +70,8 @@ session's length and submit mode, and one for each group of problems.
 Choose what to practise, then press Enter.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/latte/menu.png">
-  <img alt="The menu: practice modes, session settings and groups of problems" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/mocha/menu.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/light/menu.png">
+  <img alt="The menu: practice modes, session settings and groups of problems" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/dark/menu.png">
 </picture>
 
 | Key              | Menu                        | Practice     | Dashboard          |
@@ -86,7 +86,6 @@ Choose what to practise, then press Enter.
 | PgUp PgDn, J K   |                             |              | scroll details     |
 | d                | open the dashboard          |              |                    |
 | r                | undo changes made here      |              |                    |
-| t                | next colour theme           |              | next colour theme  |
 | X                |                             |              | delete all history |
 | ?                | key help                    |              | key help           |
 | Esc              | quit                        | back to menu | back to menu       |
@@ -122,8 +121,8 @@ Answers can be written however is natural:
 ## Problems
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/latte/questions.png">
-  <img alt="Four questions: 7 × 47, 7/17 as a percentage, the square root of 668, and 28 squared" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/mocha/questions.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/light/questions.png">
+  <img alt="Four questions: 7 × 47, 7/17 as a percentage, the square root of 668, and 28 squared" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/dark/questions.png">
 </picture>
 
 | Group                     | Kind (`--kinds` name)                                                    |
@@ -145,7 +144,7 @@ it, in a small pixel font made of octant block characters. Ghostty and
 Kitty draw those characters themselves, so there it is automatic. Few
 fonts have them yet (they arrived in Unicode 16), so elsewhere the
 question is the size of everything else unless you set
-`question = "large"` under `[theme]`; `"plain"` turns it off everywhere.
+`question = "large"` under `[display]`; `"plain"` turns it off everywhere.
 
 ## Modes
 
@@ -176,8 +175,8 @@ Press `d` on the menu or after a session. Lists run down the left, and the
 right shows the details of whatever is selected:
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/latte/dashboard.png">
-  <img alt="The dashboard's summary: score per session, practice per day, response times and effort per week" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/mocha/dashboard.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/light/dashboard.png">
+  <img alt="The dashboard's summary: score per session, practice per day, response times and effort per week" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/dark/dashboard.png">
 </picture>
 
 - **Summary**: totals and your daily streak, with the score trend over
@@ -211,13 +210,13 @@ falling towards 1× is a weakness going away. Weekly charts leave out weeks
 with only a few answers.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/latte/dashboard-multiplication.png">
-  <img alt="Multiplication: its speed curve, seconds per week, what takes time, and a times-table heatmap" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/mocha/dashboard-multiplication.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/light/dashboard-multiplication.png">
+  <img alt="Multiplication: its speed curve, seconds per week, what takes time, and a times-table heatmap" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/dark/dashboard-multiplication.png">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/latte/dashboard-weak-spot.png">
-  <img alt="A weak spot: its effort week by week, and every attempt that used it" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/mocha/dashboard-weak-spot.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/light/dashboard-weak-spot.png">
+  <img alt="A weak spot: its effort week by week, and every attempt that used it" src="https://raw.githubusercontent.com/BenjaminLucier/anzan/main/docs/images/dark/dashboard-weak-spot.png">
 </picture>
 
 Times are compared only between problems of the same kind and size, and
@@ -237,40 +236,19 @@ anzan config path   # print where the file is read from
 
 The file covers the session (length, submit mode, practice mode), the
 ranges each kind of problem draws from, the custom mode, how attempts
-are scored, and the colour theme. Scoring is recomputed from the raw history every time, so
+are scored, and how large the question is drawn. Scoring is recomputed from the raw history every time, so
 changing it rescores the past as well. Unknown keys are errors, so a typo
 never goes unnoticed.
 
 Changes made in the menu last until Anzan exits and are never written back;
 r in the menu undoes them all.
 
-## Themes
+## Colours
 
-By default Anzan asks the terminal whether its background is light or dark,
-then uses [Catppuccin](https://catppuccin.com) Latte or Mocha to match. If
-the terminal does not say, it falls back to `terminal`, which uses the
-terminal's own sixteen colours so that whatever theme it has shows through.
-
-```toml
-[theme]
-name = "auto"               # or "terminal", or any theme's name
-light = "catppuccin-latte"  # what auto picks on a light background
-dark = "catppuccin-mocha"   # and on a dark one
-```
-
-Bundled: the four Catppuccin flavours, Dracula, Rosé Pine and Rosé Pine
-Dawn, and Solarized dark and light. Their licenses are in
-[THEMES.md](THEMES.md).
-
-For more, drop any base16 or base24 scheme from
-[tinted-theming/schemes](https://github.com/tinted-theming/schemes) into a
-`themes` folder beside the config file; the file's name becomes the
-theme's name. `anzan themes` lists everything on offer and where that
-folder is. Press `t` in the menu or dashboard to try each in turn; like
-other menu changes, this lasts until Anzan exits.
-
-Palettes are drawn in true colour when `COLORTERM` says the terminal
-supports it, and in the nearest of 256 colours otherwise.
+Anzan has no colour themes of its own. It draws with the terminal's named
+colours (red, green, yellow, cyan, magenta) and dim, bold and reverse
+video, so your terminal's colour scheme, light or dark, is its theme. Set
+[`NO_COLOR`](https://no-color.org) to turn colours off.
 
 ## History
 
@@ -300,15 +278,16 @@ Anzan is inspired by [Zetamac](https://arithmetic.zetamac.com), the
 minimal timed arithmetic game, and uses its settings as the defaults for basic
 arithmetic.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
-Licensed under either of
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
-- MIT license ([LICENSE-MIT](LICENSE-MIT))
-
-at your option.
-
-Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in this work, as defined in the Apache-2.0 license, shall be dual
-licensed as above, without any additional terms or conditions.
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in this project by you, as defined in the
+Apache-2.0 license, shall be dual licensed as above, without any additional
+terms or conditions.

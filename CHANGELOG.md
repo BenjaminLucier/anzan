@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Anzan draws in the terminal's own colours, so the terminal's colour scheme
+  is its theme. `NO_COLOR` turns colours off.
+- The `question` setting moved from `[theme]` to a new `[display]` section.
+  A `question` left under `[theme]` still applies.
+- Help and error messages are coloured from the same roles; errors print as
+  `error: ...` on stderr.
+
+### Removed
+
+- Colour themes: the bundled palettes (Catppuccin, Dracula, Rosé Pine,
+  Solarized), base16 schemes in a `themes` folder, the `anzan themes`
+  command, `t` to cycle themes, and the background detection behind
+  `name = "auto"`. An existing `[theme]` section still loads, and its
+  `name`, `light` and `dark` keys are ignored.
+
 ## [0.2.0](https://github.com/BenjaminLucier/anzan/compare/v0.1.1...v0.2.0) - 2026-11-13
 
 ### Added

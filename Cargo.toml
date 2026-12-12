@@ -15,7 +15,6 @@ include = [
     "/LICENSE-APACHE",
     "/LICENSE-MIT",
     "/README.md",
-    "/THEMES.md",
 ]
 
 # `cargo binstall anzan` downloads the binaries the release workflow attaches to each GitHub Release
@@ -32,16 +31,18 @@ pkg-fmt = "zip"
 pkg-fmt = "zip"
 
 [dependencies]
+anstream = "1.0.0"
+anstyle = "1.0.14"
 anyhow = "1.0.104"
 clap = { version = "4.6.7", features = ["derive"] }
 csv = "1.4.0"
 etcetera = "0.11.0"
 jiff = { version = "1.0.1", features = ["serde"] }
 rand = "0.10.3"
-ratatui = { version = "0.30", default-features = false, features = ["crossterm", "layout-cache"] }
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm", "layout-cache"] }
+ratatui-core = { version = "0.1.2", features = ["anstyle"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-terminal-colorsaurus = "1.0.3"
 toml = "1.2.1"
 
 [dev-dependencies]
