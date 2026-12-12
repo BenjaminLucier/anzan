@@ -3,12 +3,12 @@
 
 Output "@OUT@/demo.gif"
 Set Shell "bash"
-Set FontFamily "Iosevka"
-Set FontSize 24
+Set FontSize 22
 Set Width 1600
 Set Height 1000
 Set Padding 30
-Set Theme "@VHS_THEME@"
+# The terminal's colour scheme, which Anzan draws in.
+Set Theme "@SCHEME@"
 Set TypingSpeed 110ms
 
 Hide

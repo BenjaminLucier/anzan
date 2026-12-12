@@ -1,14 +1,20 @@
-use std::{fs, io, path::Path, time::Instant};
+use std::{
+    fs,
+    io::{self, Write as _},
+    path::Path,
+    process::ExitCode,
+    time::Instant,
+};
 
 use anyhow::{Context, Result, bail};
 use anzan::{
     app::App,
     cli::{Cli, Command, ConfigCommand, Table},
-    config::{self, Config},
+    config::{self, Config, Question},
     export,
     history::History,
     store::{self, Store},
-    theme::{self, AUTO, Question, Theme},
+    theme::{self, INFO, WARN},
     ui::{self, QuestionSize},
 };
 use clap::Parser;
@@ -19,16 +25,24 @@ use ratatui::{
     crossterm::event::{self, Event},
 };
 
-fn main() -> Result<()> {
+fn main() -> ExitCode {
     let cli = Cli::parse();
+    match run_command(cli) {
+        Ok(()) => ExitCode::SUCCESS,
+        // A closed pipe, as in `anzan export | head`, is not an error.
+        Err(err) if is_broken_pipe(&err) => ExitCode::SUCCESS,
+        Err(err) => {
+            anstream::eprintln!("{} {err:#}", theme::paint(theme::BAD, "error:"));
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run_command(cli: Cli) -> Result<()> {
     let config_path = config::config_path()?;
     match cli.command {
         Some(Command::Config(command)) => run_config(&command, &config_path),
         Some(Command::Export { table, output }) => run_export(table, output.as_deref()),
-        Some(Command::Themes) => {
-            run_themes(&config_path);
-            Ok(())
-        }
         None => {
             let mut config = Config::load(&config_path)?;
             cli.session.apply(&mut config);
@@ -36,6 +50,19 @@ fn main() -> Result<()> {
             practice(config, &config_path, cli.session.is_set())
         }
     }
+}
+
+/// Whether `err` comes from writing to a pipe whose reader has gone.
+fn is_broken_pipe(err: &anyhow::Error) -> bool {
+    err.chain().any(|cause| {
+        let io = cause.downcast_ref::<io::Error>().or_else(|| {
+            match cause.downcast_ref::<csv::Error>().map(csv::Error::kind) {
+                Some(csv::ErrorKind::Io(io)) => Some(io),
+                _ => None,
+            }
+        });
+        io.is_some_and(|io| io.kind() == io::ErrorKind::BrokenPipe)
+    })
 }
 
 /// Random unless `$ANZAN_SEED` is set, in which case the same seed asks the same questions in the
@@ -67,14 +94,11 @@ fn practice(config: Config, config_path: &Path, start: bool) -> Result<()> {
     };
     let paths = vec![
         ("config", format!("{}{config_note}", tilde(config_path))),
-        ("themes", tilde(&config::themes_dir(config_path))),
         ("history", tilde(&data_dir)),
     ];
-    let (themes, current) = themes(&config, config_path)?;
-    let question = config.theme.question;
+    let question = config.display.question;
     let mut app = App::new(config, rng()?, now, Timestamp::now())
         .with_history(history)
-        .with_themes(themes, current)
         .with_paths(paths);
     if start {
         app = app.start_now(now);
@@ -142,46 +166,10 @@ fn tilde(path: &Path) -> String {
     }
 }
 
-/// Every theme, and which one the config chooses. Asks the terminal for its background only when
-/// the choice depends on it.
-fn themes(config: &Config, config_path: &Path) -> Result<(Vec<Theme>, usize)> {
-    let truecolor =
-        std::env::var("COLORTERM").is_ok_and(|v| v.contains("truecolor") || v.contains("24bit"));
-    let themes: Vec<Theme> = theme::catalog(Some(&config::themes_dir(config_path)))
-        .into_iter()
-        .map(|t| t.with_truecolor(truecolor))
-        .collect();
-    let is_light = if config.theme.name == AUTO {
-        use terminal_colorsaurus::{QueryOptions, ThemeMode, theme_mode};
-        theme_mode(QueryOptions::default())
-            .ok()
-            .map(|mode| mode == ThemeMode::Light)
-    } else {
-        None
-    };
-    let current = theme::choose(&themes, &config.theme, is_light)
-        .map_err(anyhow::Error::msg)
-        .with_context(|| format!("in the [theme] section of {}", config_path.display()))?;
-    Ok((themes, current))
-}
-
-fn run_themes(config_path: &Path) {
-    let dir = config::themes_dir(config_path);
-    for theme in theme::catalog(Some(&dir)) {
-        let kind = match theme.is_light() {
-            None => "the terminal's own colours",
-            Some(true) => "light",
-            Some(false) => "dark",
-        };
-        println!("{:<20} {kind}", theme.name);
-    }
-    println!();
-    println!("Add base16 or base24 .yaml schemes to {}", dir.display());
-}
-
 fn run_config(command: &ConfigCommand, path: &Path) -> Result<()> {
+    let mut out = anstream::stdout().lock();
     match command {
-        ConfigCommand::Path => println!("{}", path.display()),
+        ConfigCommand::Path => writeln!(out, "{}", path.display())?,
         ConfigCommand::Init { force } => {
             if path.exists() && !*force {
                 bail!(
@@ -194,9 +182,9 @@ fn run_config(command: &ConfigCommand, path: &Path) -> Result<()> {
             }
             fs::write(path, Config::TEMPLATE)
                 .with_context(|| format!("writing {}", path.display()))?;
-            println!("wrote {}", path.display());
+            anstream::eprintln!("wrote {}", theme::paint(INFO, path.display()));
         }
-        ConfigCommand::Show => print!("{}", toml::to_string(&Config::load(path)?)?),
+        ConfigCommand::Show => write!(out, "{}", toml::to_string(&Config::load(path)?)?)?,
     }
     Ok(())
 }
@@ -222,7 +210,10 @@ fn run_export(table: Table, output: Option<&Path>) -> Result<()> {
         }
     };
     if skipped > 0 {
-        eprintln!("skipped {skipped} damaged lines");
+        anstream::eprintln!(
+            "{} skipped {skipped} damaged lines",
+            theme::paint(WARN, "warning:")
+        );
     }
     Ok(())
 }

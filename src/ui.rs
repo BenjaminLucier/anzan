@@ -1,6 +1,6 @@
 //! Drawing the screens.
 //!
-//! Every style comes from the theme in effect, which may be the terminal's own colours.
+//! Every style is a role from the theme, in the terminal's own colours.
 
 #![expect(
     clippy::cast_possible_truncation,
@@ -29,7 +29,7 @@ use self::{drawn::Drawn, grid::Drawing};
 use crate::{
     app::{App, MAX_INPUT, Overlay, Screen, Session, Summary},
     config::Submit,
-    theme::Theme,
+    theme::{ACCENT, BAD, GOOD, HEADING, INFO, MUTED, WARN, tui},
 };
 
 /// Width of the answer box: the longest input, the cursor after it, one cell of padding, and the
@@ -53,8 +53,7 @@ pub fn render(app: &App, frame: &mut Frame) {
 
 /// As [`render`], with the question at `size`.
 pub fn render_at(app: &App, frame: &mut Frame, size: QuestionSize) {
-    let t = app.theme();
-    frame.render_widget(Block::new().style(t.base()), frame.area());
+    frame.render_widget(Block::new(), frame.area());
     let [top, body] =
         Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(frame.area());
     let hint = match app.screen {
@@ -63,19 +62,19 @@ pub fn render_at(app: &App, frame: &mut Frame, size: QuestionSize) {
         Screen::Summary(_) => "Enter again · d stats · Esc menu ",
         Screen::Dashboard(_) => "? help · Esc menu ",
     };
-    frame.render_widget(Line::from(hint).style(t.muted()).right_aligned(), top);
+    frame.render_widget(Line::from(hint).style(tui(MUTED)).right_aligned(), top);
     match &app.screen {
-        Screen::Menu(menu) => menu::render(menu, &app.config, t, frame, body),
+        Screen::Menu(menu) => menu::render(menu, &app.config, frame, body),
         Screen::Practice(session) => {
-            render_status(session, t, frame, top);
-            render_practice(session, size, t, frame, body);
+            render_status(session, frame, top);
+            render_practice(session, size, frame, body);
         }
-        Screen::Summary(summary) => render_summary(summary, t, frame, body),
-        Screen::Dashboard(dash) => dashboard::render(dash, app.history(), t, frame, body),
+        Screen::Summary(summary) => render_summary(summary, frame, body),
+        Screen::Dashboard(dash) => dashboard::render(dash, app.history(), frame, body),
     }
     match app.overlay {
-        Some(Overlay::Help) => render_help(&app.screen, &app.paths, t, frame),
-        Some(Overlay::ConfirmDelete) => render_confirm_delete(app, t, frame),
+        Some(Overlay::Help) => render_help(&app.screen, &app.paths, frame),
+        Some(Overlay::ConfirmDelete) => render_confirm_delete(app, frame),
         None => {}
     }
 }
@@ -87,7 +86,6 @@ const MENU_KEYS: &[(&str, &str)] = &[
     ("↑ ↓ j k", "move; in Mode, choose the mode"),
     ("Space", "toggle a kind, or change a setting"),
     ("a", "toggle every kind in the group"),
-    ("t", "next colour theme"),
     ("r", "undo every change made here"),
     ("Enter", "start a session"),
     ("d", "open the statistics"),
@@ -101,7 +99,6 @@ const DASHBOARD_KEYS: &[(&str, &str)] = &[
     ("1–4", "jump to a list"),
     ("↑ ↓ j k", "select"),
     ("PgDn PgUp J K", "scroll the details"),
-    ("t", "next colour theme"),
     ("X", "delete all history, after asking"),
     ("?", "this help"),
     ("Esc q", "back to the menu"),
@@ -115,47 +112,48 @@ const PRACTICE_KEYS: &[(&str, &str)] = &[
 ];
 
 /// A heading, then each key and what it does.
-fn help_section(
-    t: &Theme,
-    name: &str,
-    keys: &[(&'static str, &'static str)],
-) -> Vec<Line<'static>> {
-    let mut lines = vec![Line::from(name.to_owned()).style(t.heading())];
+fn help_section(name: &str, keys: &[(&'static str, &'static str)]) -> Vec<Line<'static>> {
+    let mut lines = vec![Line::from(name.to_owned()).style(tui(HEADING))];
     lines.extend(keys.iter().map(|&(k, what)| {
         Line::from(vec![
-            Span::from(format!("  {k:<14}")).style(t.accent()),
+            Span::from(format!("  {k:<14}")).style(tui(ACCENT)),
             Span::from(what),
         ])
     }));
     lines
 }
 
+/// A panel's border: the accent around the focused panel, dim around the others.
+fn border(focused: bool) -> Style {
+    tui(if focused { ACCENT } else { MUTED })
+}
+
 /// A box over the screen listing its keys.
-fn render_help(screen: &Screen, paths: &[(&str, String)], t: &Theme, frame: &mut Frame) {
+fn render_help(screen: &Screen, paths: &[(&str, String)], frame: &mut Frame) {
     let (title, keys): (&str, &[(&str, &str)]) = match screen {
         Screen::Dashboard(_) => ("Statistics", DASHBOARD_KEYS),
         _ => ("Menu", MENU_KEYS),
     };
-    let mut lines = help_section(t, title, keys);
+    let mut lines = help_section(title, keys);
     lines.push(Line::default());
-    lines.extend(help_section(t, "Practice", PRACTICE_KEYS));
+    lines.extend(help_section("Practice", PRACTICE_KEYS));
     lines.push(Line::default());
     if !paths.is_empty() {
-        lines.push(Line::from("Files").style(t.heading()));
+        lines.push(Line::from("Files").style(tui(HEADING)));
         lines.extend(paths.iter().map(|(what, path)| {
             Line::from(vec![
-                Span::from(format!("  {what:<14}")).style(t.accent()),
-                Span::from(path.clone()).style(t.info()),
+                Span::from(format!("  {what:<14}")).style(tui(ACCENT)),
+                Span::from(path.clone()).style(tui(INFO)),
             ])
         }));
         lines.push(Line::default());
     }
-    lines.push(Line::from("Esc or ? to close").style(t.muted()));
-    popup(" Keys ", lines, t.border(true), t, frame);
+    lines.push(Line::from("Esc or ? to close").style(tui(MUTED)));
+    popup(" Keys ", lines, tui(ACCENT), frame);
 }
 
 /// Asks before deleting the history, saying what will go.
-fn render_confirm_delete(app: &App, t: &Theme, frame: &mut Frame) {
+fn render_confirm_delete(app: &App, frame: &mut Frame) {
     let history = app.history();
     let mut lines = vec![
         Line::from(format!(
@@ -168,23 +166,23 @@ fn render_confirm_delete(app: &App, t: &Theme, frame: &mut Frame) {
     ];
     if let Some((_, folder)) = app.paths.iter().find(|(what, _)| *what == "history") {
         lines.push(Line::from(vec![
-            Span::from("They are kept in ").style(t.muted()),
-            Span::from(folder.clone()).style(t.info()),
+            Span::from("They are kept in ").style(tui(MUTED)),
+            Span::from(folder.clone()).style(tui(INFO)),
         ]));
     }
     lines.extend([
-        Line::from("`anzan export` saves a copy first.").style(t.muted()),
+        Line::from("`anzan export` saves a copy first.").style(tui(MUTED)),
         Line::default(),
         Line::from(vec![
-            Span::from("y").style(t.bad().bold()),
-            Span::from(" delete everything · any other key keeps it").style(t.muted()),
+            Span::from("y").style(tui(BAD)),
+            Span::from(" delete everything · any other key keeps it").style(tui(MUTED)),
         ]),
     ]);
-    popup(" Delete history? ", lines, t.bad().bold(), t, frame);
+    popup(" Delete history? ", lines, tui(BAD), frame);
 }
 
 /// A bordered box in the middle of the screen, just big enough for `lines`.
-fn popup(title: &str, lines: Vec<Line>, border: Style, t: &Theme, frame: &mut Frame) {
+fn popup(title: &str, lines: Vec<Line>, border: Style, frame: &mut Frame) {
     let width = lines.iter().map(Line::width).max().unwrap_or(0) as u16 + 4;
     let height = lines.len() as u16 + 2;
     let area = frame
@@ -194,21 +192,20 @@ fn popup(title: &str, lines: Vec<Line>, border: Style, t: &Theme, frame: &mut Fr
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(border)
-        .style(t.base())
         .title(Line::from(title).style(border))
         .padding(Padding::horizontal(1));
     frame.render_widget(Paragraph::new(lines).block(block), area);
 }
 
 /// The clock in the top left, and the score in the middle.
-fn render_status(session: &Session, t: &Theme, frame: &mut Frame, area: Rect) {
+fn render_status(session: &Session, frame: &mut Frame, area: Rect) {
     // The clock turns to a warning for the last ten seconds.
     let urgent = session.remaining <= Duration::from_secs(10);
-    let style = if urgent { t.bad() } else { t.heading() };
+    let style = if urgent { tui(BAD) } else { tui(HEADING) };
     let clock = Line::from(format!(" {}", clock(session.remaining))).style(style.bold());
     let score = Line::from(vec![
-        Span::from("Score ").style(t.muted()),
-        Span::from(session.score.to_string()).style(t.good().bold()),
+        Span::from("Score ").style(tui(MUTED)),
+        Span::from(session.score.to_string()).style(tui(GOOD).bold()),
     ])
     .centered();
     frame.render_widget(clock, area);
@@ -222,13 +219,7 @@ fn render_status(session: &Session, t: &Theme, frame: &mut Frame, area: Rect) {
 /// and the question has the rows of the tallest, with its math axis on the middle one.
 ///
 /// A `Large` question has twice the rows, where there are that many.
-fn render_practice(
-    session: &Session,
-    size: QuestionSize,
-    t: &Theme,
-    frame: &mut Frame,
-    area: Rect,
-) {
+fn render_practice(session: &Session, size: QuestionSize, frame: &mut Frame, area: Rect) {
     const INPUT_HEIGHT: u16 = 3;
     const BELOW: u16 = 2;
     const SPACING: u16 = 1;
@@ -239,11 +230,11 @@ fn render_practice(
         Submit::Auto => "Tab skip",
         Submit::Enter => "Enter submit · Tab skip",
     };
-    frame.render_widget(Line::from(hint).style(t.muted()).centered(), hints);
+    frame.render_widget(Line::from(hint).style(tui(MUTED)).centered(), hints);
 
     let text = session.problem.to_string();
     let grid = math::layout(&session.problem.expr()).grid;
-    let style = t.base().bold();
+    let style = tui(HEADING);
     // The height depends on the terminal alone, never on the question. On one too short for stacked
     // notation, every question is one line of plain text.
     let fixed = PROMPT_HEIGHT + INPUT_HEIGHT + BELOW + 3 * SPACING;
@@ -267,7 +258,7 @@ fn render_practice(
     .spacing(SPACING)
     .areas(area);
     if let Some(prompt) = prompt {
-        frame.render_widget(Line::from(prompt).style(t.muted()).centered(), prompt_area);
+        frame.render_widget(Line::from(prompt).style(tui(MUTED)).centered(), prompt_area);
     }
     let room = question_area.inner(Margin::new(2, 0));
     // A question too wide to draw large, or with a character the drawn font lacks, is written at
@@ -281,19 +272,19 @@ fn render_practice(
         None => frame.render_widget(&Drawing::new(Some(grid), &text).style(style), room),
     }
     let input = input.centered_horizontally(Constraint::Length(INPUT_WIDTH));
-    render_input(&session.input, t, frame, input);
+    render_input(&session.input, frame, input);
     if let Some(correction) = &session.correction {
         let line = Line::from(vec![
-            Span::from("✗ ").style(t.bad()),
-            Span::from(correction.question.as_str()).style(t.muted()),
+            Span::from("✗ ").style(tui(BAD)),
+            Span::from(correction.question.as_str()).style(tui(MUTED)),
             // Approximate answers carry their own `≈`.
             Span::from(if correction.answer.starts_with('≈') {
                 " "
             } else {
                 " = "
             })
-            .style(t.muted()),
-            Span::from(correction.answer.as_str()).style(t.good().bold()),
+            .style(tui(MUTED)),
+            Span::from(correction.answer.as_str()).style(tui(GOOD).bold()),
         ]);
         frame.render_widget(line.centered(), below);
     }
@@ -304,10 +295,10 @@ fn render_practice(
 /// Typing starts in the middle of the box, under the question, and runs to the right, so what has
 /// been typed stays where it is as more is added. Centring it instead would nudge every character
 /// sideways on each key. Only an answer too long for half the box moves left to make room.
-fn render_input(input: &str, t: &Theme, frame: &mut Frame, area: Rect) {
+fn render_input(input: &str, frame: &mut Frame, area: Rect) {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(t.border(true));
+        .border_style(tui(ACCENT));
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
@@ -321,7 +312,7 @@ fn render_input(input: &str, t: &Theme, frame: &mut Frame, area: Rect) {
     frame.set_cursor_position(Position::new(cursor, inner.y));
 }
 
-fn render_summary(summary: &Summary, t: &Theme, frame: &mut Frame, area: Rect) {
+fn render_summary(summary: &Summary, frame: &mut Frame, area: Rect) {
     let pace = match summary.time_per_answer {
         Some(t) => format!("{:.1} s per answer", t.as_secs_f64()),
         None => "no correct answers".to_owned(),
@@ -334,23 +325,23 @@ fn render_summary(summary: &Summary, t: &Theme, frame: &mut Frame, area: Rect) {
         misses.push(format!("{} skipped", summary.skipped));
     }
     let best = match summary.previous_best {
-        None => Line::from("first session with these settings").style(t.muted()),
+        None => Line::from("first session with these settings").style(tui(MUTED)),
         Some(best) if summary.score > best => {
-            Line::from(format!("new best, up from {best}")).style(t.warn().bold())
+            Line::from(format!("new best, up from {best}")).style(tui(WARN).bold())
         }
-        Some(best) => Line::from(format!("best {best}")).style(t.muted()),
+        Some(best) => Line::from(format!("best {best}")).style(tui(MUTED)),
     };
     let text = Text::from(vec![
-        Line::from(format!("Time's up · {}", summary.mode.label())).style(t.heading()),
+        Line::from(format!("Time's up · {}", summary.mode.label())).style(tui(HEADING)),
         Line::default(),
-        Line::from(summary.score.to_string()).style(t.good().bold()),
+        Line::from(summary.score.to_string()).style(tui(GOOD).bold()),
         Line::from("correct"),
-        Line::from(misses.join(" · ")).style(t.bad()),
+        Line::from(misses.join(" · ")).style(tui(BAD)),
         best,
         Line::default(),
-        Line::from(pace).style(t.muted()),
+        Line::from(pace).style(tui(MUTED)),
         Line::default(),
-        Line::from("Enter play again").style(t.muted()),
+        Line::from("Enter play again").style(tui(MUTED)),
     ])
     .centered();
     let area = area.centered_vertically(Constraint::Length(text.height() as u16));

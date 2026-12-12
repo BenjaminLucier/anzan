@@ -1,14 +1,14 @@
-# The README's screenshots, once per theme. record.sh fills in the @...@
+# The README's screenshots, once in a dark and once in a light terminal. record.sh fills in the @...@
 # placeholders and runs this with a fresh demo history.
 
-Output "@TMP@/screenshots-@THEME@.gif"
+Output "@TMP@/screenshots-@SET@.gif"
 Set Shell "bash"
-Set FontFamily "Iosevka"
-Set FontSize 24
+Set FontSize 22
 Set Width 1600
 Set Height 1000
 Set Padding 30
-Set Theme "@VHS_THEME@"
+# The terminal's colour scheme, which Anzan draws in.
+Set Theme "@SCHEME@"
 
 Hide
 Type "PS1=''; clear"
@@ -20,21 +20,21 @@ Show
 Type "anzan"
 Enter
 Sleep 2s
-Screenshot "@OUT@/@THEME@/menu.png"
+Screenshot "@OUT@/@SET@/menu.png"
 Sleep 0.5s
 Type "d"
 Sleep 2s
-Screenshot "@OUT@/@THEME@/dashboard.png"
+Screenshot "@OUT@/@SET@/dashboard.png"
 Sleep 0.5s
 Type "2"
 Down
 Down
 Sleep 1s
-Screenshot "@OUT@/@THEME@/dashboard-multiplication.png"
+Screenshot "@OUT@/@SET@/dashboard-multiplication.png"
 Sleep 0.5s
 Type "4"
 Sleep 1s
-Screenshot "@OUT@/@THEME@/dashboard-weak-spot.png"
+Screenshot "@OUT@/@SET@/dashboard-weak-spot.png"
 Sleep 0.5s
 Escape
 Sleep 0.5s
@@ -48,7 +48,7 @@ Enter
 Sleep 2s
 Type "32"
 Sleep 0.5s
-Screenshot "@TMP@/@THEME@-question-multiplication.png"
+Screenshot "@TMP@/@SET@-question-multiplication.png"
 Sleep 0.5s
 Escape
 Sleep 0.5s
@@ -58,7 +58,7 @@ Sleep 1s
 Type "clear; ANZAN_SEED=19 anzan --kinds convert --duration 300"
 Enter
 Sleep 2s
-Screenshot "@TMP@/@THEME@-question-fraction.png"
+Screenshot "@TMP@/@SET@-question-fraction.png"
 Sleep 0.5s
 Escape
 Sleep 0.5s
@@ -68,7 +68,7 @@ Sleep 1s
 Type "clear; ANZAN_SEED=1 anzan --kinds sqrt --duration 300"
 Enter
 Sleep 2s
-Screenshot "@TMP@/@THEME@-question-square-root.png"
+Screenshot "@TMP@/@SET@-question-square-root.png"
 Sleep 0.5s
 Escape
 Sleep 0.5s
@@ -78,7 +78,7 @@ Sleep 1s
 Type "clear; ANZAN_SEED=2 anzan --kinds square --duration 300"
 Enter
 Sleep 2s
-Screenshot "@TMP@/@THEME@-question-square.png"
+Screenshot "@TMP@/@SET@-question-square.png"
 Sleep 0.5s
 Escape
 Sleep 0.5s

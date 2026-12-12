@@ -12,6 +12,7 @@ use crate::{
 
 #[derive(Debug, Parser)]
 #[command(version, about = "暗算 anzan: a terminal trainer for mental math")]
+#[command(styles = crate::theme::clap_styles())]
 #[command(args_conflicts_with_subcommands = true)]
 pub struct Cli {
     #[command(subcommand)]
@@ -35,8 +36,6 @@ pub enum Command {
         #[arg(short, long, value_name = "FILE")]
         output: Option<PathBuf>,
     },
-    /// List the colour themes, and where to add more.
-    Themes,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]

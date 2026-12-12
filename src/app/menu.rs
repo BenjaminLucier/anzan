@@ -42,7 +42,7 @@ impl Panel {
     pub fn items(self) -> Vec<Item> {
         match self {
             Panel::Mode => Mode::ALL.into_iter().map(Item::Mode).collect(),
-            Panel::Session => vec![Item::Duration, Item::Submit, Item::Theme],
+            Panel::Session => vec![Item::Duration, Item::Submit],
             Panel::Group(g) => g.kinds().map(Item::Kind).collect(),
         }
     }
@@ -54,8 +54,6 @@ pub enum Item {
     Mode(Mode),
     Duration,
     Submit,
-    /// The colour theme, which the app itself cycles.
-    Theme,
     Kind(Kind),
 }
 
@@ -132,7 +130,7 @@ impl Menu {
     /// Toggles or steps the selected row.
     pub fn activate(&self, config: &mut Config) {
         match self.selected(config) {
-            Item::Mode(_) | Item::Theme => {}
+            Item::Mode(_) => {}
             Item::Duration => {
                 let current = config.session.duration;
                 config.session.duration = DURATIONS
@@ -253,10 +251,7 @@ mod tests {
         menu.step(&mut config, false);
         assert_eq!(menu.selected(&config), Item::Submit);
         menu.step(&mut config, false);
-        assert_eq!(menu.selected(&config), Item::Theme);
-        menu.step(&mut config, false);
-        assert_eq!(menu.selected(&config), Item::Theme, "stops at the end");
-        menu.step(&mut config, true);
+        assert_eq!(menu.selected(&config), Item::Submit, "stops at the end");
         menu.activate(&mut config);
         assert_eq!(config.session.submit, Submit::Enter);
     }

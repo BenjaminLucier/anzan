@@ -19,7 +19,6 @@ use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::Date};
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Margin, Rect},
-    style::Style,
     symbols::Marker,
     text::{Line, Span, Text},
     widgets::{
@@ -41,7 +40,7 @@ use crate::{
         },
     },
     store::Attempt,
-    theme::Theme,
+    theme::{BAD, GOOD, HEADING, HEAT, INFO, MUTED, SELECTED, WARN, tui},
 };
 
 /// Shades from least to most, for the activity heatmap.
@@ -50,16 +49,16 @@ const SHADES: [char; 5] = ['·', '░', '▒', '▓', '█'];
 /// Width of the column of lists.
 const SIDE_WIDTH: u16 = 36;
 
-pub fn render(dash: &Dashboard, history: &History, t: &Theme, frame: &mut Frame, area: Rect) {
+pub fn render(dash: &Dashboard, history: &History, frame: &mut Frame, area: Rect) {
     let [main, hints] = Layout::vertical([Constraint::Fill(1), Constraint::Length(1)]).areas(area);
     let hint = "←→ list · ↑↓ select · PgUp/PgDn scroll · Esc menu";
-    frame.render_widget(Line::from(hint).style(t.muted()).centered(), hints);
+    frame.render_widget(Line::from(hint).style(tui(MUTED)).centered(), hints);
 
     let report = &dash.report;
     if report.attempts == 0 {
         let text = Text::from(vec![
             Line::from("Nothing practised yet."),
-            Line::from("Finish a session and come back.").style(t.muted()),
+            Line::from("Finish a session and come back.").style(tui(MUTED)),
         ])
         .centered();
         frame.render_widget(text, main.centered_vertically(Constraint::Length(2)));
@@ -69,21 +68,20 @@ pub fn render(dash: &Dashboard, history: &History, t: &Theme, frame: &mut Frame,
     let side_width = SIDE_WIDTH.min(main.width / 2);
     let [side, details] =
         Layout::horizontal([Constraint::Length(side_width), Constraint::Fill(1)]).areas(main);
-    render_side(dash, t, frame, side);
+    render_side(dash, frame, side);
     match dash.focus {
-        Side::Summary => overview(report, t, frame, details),
+        Side::Summary => overview(report, frame, details),
         Side::Kinds => match report.kinds.get(dash.selected(Side::Kinds)) {
-            Some(kind) => kind_details(report, kind, t, frame, details),
-            None => empty(t, "", frame, details),
+            Some(kind) => kind_details(report, kind, frame, details),
+            None => empty("", frame, details),
         },
         Side::Sessions => match report.sessions.get(dash.selected(Side::Sessions)) {
-            Some(session) => session_details(dash, history, session, t, frame, details),
-            None => empty(t, "", frame, details),
+            Some(session) => session_details(dash, history, session, frame, details),
+            None => empty("", frame, details),
         },
         Side::Weak => match report.weak.get(dash.selected(Side::Weak)) {
-            Some(weak) => weak_details(dash, history, weak, t, frame, details),
+            Some(weak) => weak_details(dash, history, weak, frame, details),
             None => empty(
-                t,
                 "Nothing stands out yet. A question shows up here once it has \
                  been asked twice, and a skill once it has come up five times, \
                  if it takes you more effort than your average.",
@@ -95,8 +93,8 @@ pub fn render(dash: &Dashboard, history: &History, t: &Theme, frame: &mut Frame,
 }
 
 /// A rounded panel, bold when focused and dim otherwise.
-fn panel(t: &Theme, title: &str, focused: bool) -> Block<'static> {
-    let style = t.border(focused);
+fn panel(title: &str, focused: bool) -> Block<'static> {
+    let style = super::border(focused);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(style);
@@ -108,18 +106,18 @@ fn panel(t: &Theme, title: &str, focused: bool) -> Block<'static> {
 }
 
 /// The details panel, drawn, and the room inside it.
-fn details_panel(t: &Theme, title: &str, frame: &mut Frame, area: Rect) -> Rect {
-    let block = panel(t, title, false);
+fn details_panel(title: &str, frame: &mut Frame, area: Rect) -> Rect {
+    let block = panel(title, false);
     let inner = block.inner(area).inner(Margin::new(1, 0));
     frame.render_widget(block, area);
     inner
 }
 
 /// A details panel holding only a note.
-fn empty(t: &Theme, note: &str, frame: &mut Frame, area: Rect) {
-    let inner = details_panel(t, "", frame, area);
+fn empty(note: &str, frame: &mut Frame, area: Rect) {
+    let inner = details_panel("", frame, area);
     let note = Paragraph::new(note)
-        .style(t.muted())
+        .style(tui(MUTED))
         .wrap(Wrap { trim: true });
     frame.render_widget(note, inner);
 }
@@ -148,7 +146,7 @@ fn local(report: &Report, ts: Timestamp) -> ZonedDateTime {
 }
 
 /// The lists down the left.
-fn render_side(dash: &Dashboard, t: &Theme, frame: &mut Frame, area: Rect) {
+fn render_side(dash: &Dashboard, frame: &mut Frame, area: Rect) {
     // Every kind if there is room, but never so many that the lists below are squeezed to nothing:
     // the list scrolls instead.
     const BELOW: u16 = 2 * 5;
@@ -165,7 +163,7 @@ fn render_side(dash: &Dashboard, t: &Theme, frame: &mut Frame, area: Rect) {
     if report.damaged > 0 {
         lines.push(
             Line::from(format!("{} skipped", count(report.damaged, "damaged line")))
-                .style(t.warn()),
+                .style(tui(WARN)),
         );
     }
     let summary_height = lines.len() as u16 + 2;
@@ -181,9 +179,9 @@ fn render_side(dash: &Dashboard, t: &Theme, frame: &mut Frame, area: Rect) {
     .areas(area);
 
     let focused = dash.focus == Side::Summary;
-    let mut summary_text = Paragraph::new(lines).block(numbered(t, Side::Summary, focused));
+    let mut summary_text = Paragraph::new(lines).block(numbered(Side::Summary, focused));
     if focused {
-        summary_text = summary_text.style(t.heading());
+        summary_text = summary_text.style(tui(HEADING));
     }
     frame.render_widget(summary_text, summary);
 
@@ -197,7 +195,7 @@ fn render_side(dash: &Dashboard, t: &Theme, frame: &mut Frame, area: Rect) {
         );
         spread(stats.kind.label(), &numbers, inner)
     });
-    list(dash, Side::Kinds, rows.collect(), t, frame, kinds);
+    list(dash, Side::Kinds, rows.collect(), frame, kinds);
 
     let rows = report.sessions.iter().map(|s| {
         let s = &s.record;
@@ -209,18 +207,18 @@ fn render_side(dash: &Dashboard, t: &Theme, frame: &mut Frame, area: Rect) {
         };
         spread(&format!("{when}  {}", s.mode.label()), &score, inner)
     });
-    list(dash, Side::Sessions, rows.collect(), t, frame, sessions);
+    list(dash, Side::Sessions, rows.collect(), frame, sessions);
 
     let rows = report.weak.iter().map(|weak| {
         let effort = times(weak.skill.factor(report.overall));
         spread(&weak.feature.to_string(), &effort, inner)
     });
-    list(dash, Side::Weak, rows.collect(), t, frame, weak);
+    list(dash, Side::Weak, rows.collect(), frame, weak);
 }
 
-fn numbered(t: &Theme, side: Side, focused: bool) -> Block<'static> {
+fn numbered(side: Side, focused: bool) -> Block<'static> {
     let title = format!("[{}] {}", side.index() + 1, side.title());
-    panel(t, &title, focused).padding(Padding::horizontal(1))
+    panel(&title, focused).padding(Padding::horizontal(1))
 }
 
 /// `left` and `right` at either end of `width` cells, `left` cut short if they do not both fit.
@@ -240,13 +238,9 @@ fn window(selected: usize, len: usize, visible: usize) -> usize {
 }
 
 /// A list down the side, scrolled to keep its selection in view.
-fn list(dash: &Dashboard, side: Side, rows: Vec<String>, t: &Theme, frame: &mut Frame, area: Rect) {
+fn list(dash: &Dashboard, side: Side, rows: Vec<String>, frame: &mut Frame, area: Rect) {
     let focused = dash.focus == side;
-    let highlight = if focused {
-        t.selected()
-    } else {
-        Style::new().bold()
-    };
+    let highlight = if focused { tui(SELECTED) } else { tui(HEADING) };
     let selected = dash.selected(side);
     let offset = window(
         selected,
@@ -254,7 +248,7 @@ fn list(dash: &Dashboard, side: Side, rows: Vec<String>, t: &Theme, frame: &mut 
         usize::from(area.height.saturating_sub(2)),
     );
     let list = List::new(rows)
-        .block(numbered(t, side, focused))
+        .block(numbered(side, focused))
         .highlight_style(highlight);
     let mut state = ListState::default()
         .with_offset(offset)
@@ -263,8 +257,8 @@ fn list(dash: &Dashboard, side: Side, rows: Vec<String>, t: &Theme, frame: &mut 
 }
 
 /// Everything at a glance: the score trend, practice per day, and speed.
-fn overview(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
-    let inner = details_panel(t, "Overview", frame, area);
+fn overview(report: &Report, frame: &mut Frame, area: Rect) {
+    let inner = details_panel("Overview", frame, area);
     let [trend, _, activity_area, _, speed_area] = Layout::vertical([
         Constraint::Length(6),
         Constraint::Length(1),
@@ -273,13 +267,13 @@ fn overview(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
         Constraint::Fill(1),
     ])
     .areas(inner);
-    render_trend(report, t, frame, trend);
-    activity(report, t, frame, activity_area);
+    render_trend(report, frame, trend);
+    activity(report, frame, activity_area);
     let (speed_area, progress_area) = pair(speed_area);
     if let Some(area) = speed_area {
-        speed_chart(&report.speed, true, t, frame, area);
+        speed_chart(&report.speed, true, frame, area);
     }
-    progress_chart(&report.progress, Measure::Effort, t, frame, progress_area);
+    progress_chart(&report.progress, Measure::Effort, frame, progress_area);
 }
 
 /// Where the speed and progress charts go: side by side, or one above the other in a pane too
@@ -372,14 +366,14 @@ fn smooth(values: &[f64]) -> Vec<f64> {
 /// A line through `weeks`, oldest on the left: median seconds as they are, or effort averaged over
 /// three weeks with a line at 1×, the average, to measure against. The y axis stops a little above
 /// most weeks, so that a rare bad week does not flatten the rest.
-fn progress_chart(weeks: &[Week], measure: Measure, t: &Theme, frame: &mut Frame, area: Rect) {
+fn progress_chart(weeks: &[Week], measure: Measure, frame: &mut Frame, area: Rect) {
     if area.height < 6 {
         return;
     }
     let [title_area, chart_area] =
         Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(area);
     let title = progress_title(weeks, measure, usize::from(title_area.width));
-    frame.render_widget(Line::from(title).style(t.heading()), title_area);
+    frame.render_widget(Line::from(title).style(tui(HEADING)), title_area);
     let (Some(first), Some(last)) = (weeks.first(), weeks.last()) else {
         return;
     };
@@ -387,7 +381,7 @@ fn progress_chart(weeks: &[Week], measure: Measure, t: &Theme, frame: &mut Frame
         let note = "Not enough weeks yet: a week counts once it has a few answers.";
         frame.render_widget(
             Paragraph::new(note)
-                .style(t.muted())
+                .style(tui(MUTED))
                 .wrap(Wrap { trim: true }),
             chart_area,
         );
@@ -420,7 +414,7 @@ fn progress_chart(weeks: &[Week], measure: Measure, t: &Theme, frame: &mut Frame
             Dataset::default()
                 .marker(Marker::Braille)
                 .graph_type(GraphType::Line)
-                .style(t.muted())
+                .style(tui(MUTED))
                 .data(&average),
         );
     }
@@ -428,7 +422,7 @@ fn progress_chart(weeks: &[Week], measure: Measure, t: &Theme, frame: &mut Frame
         Dataset::default()
             .marker(Marker::Braille)
             .graph_type(GraphType::Line)
-            .style(t.info())
+            .style(tui(INFO))
             .data(&points),
     );
 
@@ -441,14 +435,15 @@ fn progress_chart(weeks: &[Week], measure: Measure, t: &Theme, frame: &mut Frame
         Measure::Effort => format!("{v:>4.1}×"),
     };
     let chart = Chart::new(datasets)
-        .x_axis(Axis::default().style(t.muted()).bounds([0.0, end]).labels([
-            date(0.0),
-            date(end / 2.0),
-            date(end),
-        ]))
+        .x_axis(
+            Axis::default()
+                .style(tui(MUTED))
+                .bounds([0.0, end])
+                .labels([date(0.0), date(end / 2.0), date(end)]),
+        )
         .y_axis(
             Axis::default()
-                .style(t.muted())
+                .style(tui(MUTED))
                 .bounds([0.0, top])
                 .labels([0.0, top / 2.0, top].map(y_label)),
         );
@@ -478,7 +473,7 @@ fn trend_title(settings: &Fingerprint, width: usize) -> String {
     parts.join(" · ")
 }
 
-fn render_trend(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
+fn render_trend(report: &Report, frame: &mut Frame, area: Rect) {
     let [title, spark, note] = Layout::vertical([
         Constraint::Length(1),
         Constraint::Length(4),
@@ -486,7 +481,7 @@ fn render_trend(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
     ])
     .areas(area);
     let heading = trend_title(&report.settings, usize::from(title.width));
-    frame.render_widget(Line::from(heading).style(t.heading()), title);
+    frame.render_widget(Line::from(heading).style(tui(HEADING)), title);
     let scores = &report.trend;
     let (lowest, best) = (
         scores.iter().min().copied().unwrap_or(0),
@@ -513,8 +508,8 @@ fn render_trend(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
         .rev()
         .map(|&s| u64::from(s - floor))
         .collect();
-    frame.render_widget(Sparkline::default().data(&shown).style(t.info()), spark);
-    frame.render_widget(Line::from(note_text).style(t.muted()), note);
+    frame.render_widget(Sparkline::default().data(&shown).style(tui(INFO)), spark);
+    frame.render_widget(Line::from(note_text).style(tui(MUTED)), note);
 }
 
 /// The y-axis label for `secs`, the same width whatever the number, so that the plot does not move
@@ -525,7 +520,7 @@ fn axis_label(secs: f64) -> String {
 
 /// Response time against percentile, recent over all time. `numbers` puts the median and 90th
 /// percentile in the title, for where nothing else on screen says them.
-fn speed_chart(speed: &Speed, numbers: bool, t: &Theme, frame: &mut Frame, area: Rect) {
+fn speed_chart(speed: &Speed, numbers: bool, frame: &mut Frame, area: Rect) {
     if speed.all.is_empty() || area.height < 6 {
         return;
     }
@@ -547,7 +542,7 @@ fn speed_chart(speed: &Speed, numbers: bool, t: &Theme, frame: &mut Frame, area:
             .name("all time")
             .marker(Marker::Braille)
             .graph_type(GraphType::Line)
-            .style(t.muted())
+            .style(tui(MUTED))
             .data(&all),
     ];
     if !recent.is_empty() {
@@ -556,7 +551,7 @@ fn speed_chart(speed: &Speed, numbers: bool, t: &Theme, frame: &mut Frame, area:
                 .name("last 7 days")
                 .marker(Marker::Braille)
                 .graph_type(GraphType::Line)
-                .style(t.heading())
+                .style(tui(HEADING))
                 .data(&recent),
         );
     }
@@ -579,25 +574,25 @@ fn speed_chart(speed: &Speed, numbers: bool, t: &Theme, frame: &mut Frame, area:
     let chart = Chart::new(datasets)
         .x_axis(
             Axis::default()
-                .style(t.muted())
+                .style(tui(MUTED))
                 .bounds([0.0, 100.0])
                 .labels(["0", "25", "50", "75", "100"]),
         )
         .y_axis(
             Axis::default()
-                .style(t.muted())
+                .style(tui(MUTED))
                 .bounds([0.0, top])
                 .labels([0.0, top / 2.0, top].map(axis_label)),
         )
         .legend_position(Some(LegendPosition::TopLeft));
     let [title_area, chart_area] =
         Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(area);
-    frame.render_widget(Line::from(title).style(t.heading()), title_area);
+    frame.render_widget(Line::from(title).style(tui(HEADING)), title_area);
     frame.render_widget(chart, chart_area);
 }
 
 /// Attempts per day, a column per week, oldest on the left.
-fn activity(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
+fn activity(report: &Report, frame: &mut Frame, area: Rect) {
     const LABEL: u16 = 4;
     let weeks = i64::from(area.width.saturating_sub(LABEL) / 2).clamp(1, 53);
     let today = report.today;
@@ -612,7 +607,7 @@ fn activity(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
         SHADES[((f * 4.0).ceil() as usize).clamp(1, 4)]
     };
 
-    let mut lines = vec![Line::from("Practice per day").style(t.heading())];
+    let mut lines = vec![Line::from("Practice per day").style(tui(HEADING))];
     // Month names over the first week of each month, where they fit.
     let mut months = vec![' '; usize::from(LABEL) + 2 * weeks as usize + 2];
     for w in 0..weeks {
@@ -624,9 +619,9 @@ fn activity(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
             }
         }
     }
-    lines.push(Line::from(months.into_iter().collect::<String>()).style(t.muted()));
+    lines.push(Line::from(months.into_iter().collect::<String>()).style(tui(MUTED)));
     for (d, name) in ["Mon", "", "Wed", "", "Fri", "", "Sun"].iter().enumerate() {
-        let mut row = vec![Span::from(format!("{name:<4}")).style(t.muted())];
+        let mut row = vec![Span::from(format!("{name:<4}")).style(tui(MUTED))];
         for w in 0..weeks {
             let day: Date = start + (w * 7 + d as i64).days();
             if day > today {
@@ -635,14 +630,14 @@ fn activity(report: &Report, t: &Theme, frame: &mut Frame, area: Rect) {
             let n = report.activity.get(&day).copied().unwrap_or(0);
             let cell = Span::from(format!("{} ", level(n)));
             row.push(if n == 0 {
-                cell.style(t.muted())
+                cell.style(tui(MUTED))
             } else {
-                cell.style(t.good())
+                cell.style(tui(GOOD))
             });
         }
         lines.push(Line::from(row));
     }
-    lines.push(Line::from(format!("most in a day: {max}")).style(t.muted()));
+    lines.push(Line::from(format!("most in a day: {max}")).style(tui(MUTED)));
     frame.render_widget(Paragraph::new(lines), area);
 }
 
@@ -671,9 +666,9 @@ fn grid_width(grid: &DigitGrid) -> u16 {
 /// One kind: its numbers, its speed, and beneath them what its skills cost, its hardest questions
 /// and, where there are any, the facts behind it. Every kind is laid out alike, so the chart stays
 /// where it is from one kind to the next.
-fn kind_details(report: &Report, kind: &KindReport, t: &Theme, frame: &mut Frame, area: Rect) {
+fn kind_details(report: &Report, kind: &KindReport, frame: &mut Frame, area: Rect) {
     let stats = &kind.stats;
-    let inner = details_panel(t, stats.kind.label(), frame, area);
+    let inner = details_panel(stats.kind.label(), frame, area);
     let mut summary = format!(
         "{} seen · {:.0}% right · median {} · p90 {}",
         stats.attempts,
@@ -700,9 +695,9 @@ fn kind_details(report: &Report, kind: &KindReport, t: &Theme, frame: &mut Frame
     frame.render_widget(Line::from(summary), summary_area);
     let (speed_area, progress_area) = pair(chart_area);
     if let Some(area) = speed_area {
-        speed_chart(&kind.speed, false, t, frame, area);
+        speed_chart(&kind.speed, false, frame, area);
     }
-    progress_chart(&kind.progress, Measure::Seconds, t, frame, progress_area);
+    progress_chart(&kind.progress, Measure::Seconds, frame, progress_area);
     if band_height == 0 {
         return;
     }
@@ -718,32 +713,23 @@ fn kind_details(report: &Report, kind: &KindReport, t: &Theme, frame: &mut Frame
     ])
     .spacing(2)
     .areas(band);
-    frame.render_widget(
-        Text::from(costs(t, &kind.costs, costs_area.width)),
-        costs_area,
-    );
+    frame.render_widget(Text::from(costs(&kind.costs, costs_area.width)), costs_area);
     if hardest_area.width > 0 {
-        let lines = hardest(t, kind, report.overall, hardest_area.width);
+        let lines = hardest(kind, report.overall, hardest_area.width);
         frame.render_widget(Text::from(lines), hardest_area);
     }
     if let Some(grid) = &kind.grid {
-        frame.render_widget(Text::from(digit_grid(t, grid)), grid_area);
+        frame.render_widget(Text::from(digit_grid(grid)), grid_area);
     }
 }
 
 /// A titled list of `rows`, as (name, numbers), under column headings and over a note saying what
 /// the numbers are. Fits the band.
-fn ranking(
-    t: &Theme,
-    title: &str,
-    rows: Vec<(String, String)>,
-    note: &str,
-    width: u16,
-) -> Vec<Line<'static>> {
+fn ranking(title: &str, rows: Vec<(String, String)>, note: &str, width: u16) -> Vec<Line<'static>> {
     let width = usize::from(width.min(44));
-    let mut lines = vec![Line::from(title.to_owned()).style(t.heading())];
+    let mut lines = vec![Line::from(title.to_owned()).style(tui(HEADING))];
     if rows.is_empty() {
-        lines.push(Line::from("not enough answers yet").style(t.muted()));
+        lines.push(Line::from("not enough answers yet").style(tui(MUTED)));
         return lines;
     }
     lines.extend(
@@ -751,12 +737,12 @@ fn ranking(
             .take(usize::from(BAND) - 2)
             .map(|(name, numbers)| Line::from(spread(&name, &numbers, width))),
     );
-    lines.push(Line::from(note.to_owned()).style(t.muted()));
+    lines.push(Line::from(note.to_owned()).style(tui(MUTED)));
     lines
 }
 
 /// What each skill in a kind costs in time.
-fn costs(t: &Theme, costs: &[Cost], width: u16) -> Vec<Line<'static>> {
+fn costs(costs: &[Cost], width: u16) -> Vec<Line<'static>> {
     let rows = costs
         .iter()
         .map(|c| {
@@ -767,7 +753,6 @@ fn costs(t: &Theme, costs: &[Cost], width: u16) -> Vec<Line<'static>> {
         })
         .collect();
     ranking(
-        t,
         "What takes time",
         rows,
         "× the usual time · times right",
@@ -776,7 +761,7 @@ fn costs(t: &Theme, costs: &[Cost], width: u16) -> Vec<Line<'static>> {
 }
 
 /// A kind's hardest questions.
-fn hardest(t: &Theme, kind: &KindReport, overall: f64, width: u16) -> Vec<Line<'static>> {
+fn hardest(kind: &KindReport, overall: f64, width: u16) -> Vec<Line<'static>> {
     let rows = kind
         .hardest
         .iter()
@@ -786,7 +771,6 @@ fn hardest(t: &Theme, kind: &KindReport, overall: f64, width: u16) -> Vec<Line<'
         })
         .collect();
     ranking(
-        t,
         "Hardest questions",
         rows,
         "× your average · times seen",
@@ -808,19 +792,19 @@ fn level(d: f64) -> usize {
 
 /// A kind's heatmap: a solid cell for each pair of digits seen, coloured from easier than the
 /// kind's average to harder.
-fn digit_grid(t: &Theme, grid: &DigitGrid) -> Vec<Line<'static>> {
+fn digit_grid(grid: &DigitGrid) -> Vec<Line<'static>> {
     const CELL: &str = "██";
-    let mut lines = vec![Line::from(grid.title).style(t.heading())];
+    let mut lines = vec![Line::from(grid.title).style(tui(HEADING))];
     let header = grid.digits.clone().fold(String::new(), |mut s, b| {
         let _ = write!(s, "{b:>3}");
         s
     });
-    lines.push(Line::from(format!("  {}{header}", grid.sign)).style(t.muted()));
+    lines.push(Line::from(format!("  {}{header}", grid.sign)).style(tui(MUTED)));
     for (a, row) in grid.digits.clone().zip(&grid.cells) {
-        let mut spans = vec![Span::from(format!("{a:>3} ")).style(t.muted())];
+        let mut spans = vec![Span::from(format!("{a:>3} ")).style(tui(MUTED))];
         for cell in row {
             spans.push(match cell {
-                Some(skill) => Span::from(CELL).style(t.heat(level(skill.score - grid.overall))),
+                Some(skill) => Span::from(CELL).style(tui(HEAT[level(skill.score - grid.overall)])),
                 None => Span::from("  "),
             });
             spans.push(Span::from(" "));
@@ -829,9 +813,9 @@ fn digit_grid(t: &Theme, grid: &DigitGrid) -> Vec<Line<'static>> {
     }
     // A row apart, or the legend reads as one more row of the grid.
     lines.push(Line::default());
-    let mut legend = vec![Span::from("  easier ").style(t.muted())];
-    legend.extend((0..5).map(|level| Span::from(CELL).style(t.heat(level))));
-    legend.push(Span::from(" harder").style(t.muted()));
+    let mut legend = vec![Span::from("  easier ").style(tui(MUTED))];
+    legend.extend((0..5).map(|level| Span::from(CELL).style(tui(HEAT[level]))));
+    legend.push(Span::from(" harder").style(tui(MUTED)));
     lines.push(Line::from(legend));
     lines
 }
@@ -841,7 +825,6 @@ fn session_details(
     dash: &Dashboard,
     history: &History,
     session: &SessionReport,
-    t: &Theme,
     frame: &mut Frame,
     area: Rect,
 ) {
@@ -850,7 +833,7 @@ fn session_details(
     let when = local(report, record.start)
         .strftime("%a %-d %b %Y, %H:%M")
         .to_string();
-    let inner = details_panel(t, &format!("Session · {when}"), frame, area);
+    let inner = details_panel(&format!("Session · {when}"), frame, area);
     let status = if record.completed {
         "finished"
     } else {
@@ -871,7 +854,7 @@ fn session_details(
     .areas(inner);
     frame.render_widget(Line::from(header), header_area);
     let attempts = attempts(history, &session.attempts);
-    attempt_table(&attempts, dash.scroll, false, report, t, frame, table_area);
+    attempt_table(&attempts, dash.scroll, false, report, frame, table_area);
 }
 
 /// One weak spot: what it is, how it has gone, and every attempt at it.
@@ -879,12 +862,11 @@ fn weak_details(
     dash: &Dashboard,
     history: &History,
     weak: &WeakSpot,
-    t: &Theme,
     frame: &mut Frame,
     area: Rect,
 ) {
     let report = &dash.report;
-    let inner = details_panel(t, &weak.feature.to_string(), frame, area);
+    let inner = details_panel(&weak.feature.to_string(), frame, area);
     let header = format!(
         "seen {} · {:.0}% right · median {} · {} your average effort",
         weak.attempts.len(),
@@ -919,15 +901,15 @@ fn weak_details(
     ])
     .areas(inner);
     if chart_height > 0 {
-        progress_chart(&weak.progress, Measure::Effort, t, frame, chart_area);
+        progress_chart(&weak.progress, Measure::Effort, frame, chart_area);
     }
     frame.render_widget(Line::from(header), header_area);
     let about = Paragraph::new(about)
-        .style(t.muted())
+        .style(tui(MUTED))
         .wrap(Wrap { trim: true });
     frame.render_widget(about, about_area);
     let attempts = attempts(history, &weak.attempts);
-    attempt_table(&attempts, dash.scroll, true, report, t, frame, table_area);
+    attempt_table(&attempts, dash.scroll, true, report, frame, table_area);
 }
 
 /// The attempts at `indices` in the history. An index past the end, which a report older than the
@@ -946,7 +928,6 @@ fn attempt_table(
     scroll: usize,
     dated: bool,
     report: &Report,
-    t: &Theme,
     frame: &mut Frame,
     area: Rect,
 ) {
@@ -959,15 +940,15 @@ fn attempt_table(
     let skip = scroll.min(attempts.len().saturating_sub(1));
     let rows = attempts[skip..].iter().map(|a| {
         let mark = match (a.correct, a.skipped) {
-            (true, _) => Cell::from("✓").style(t.good()),
-            (false, true) => Cell::from("skip").style(t.warn()),
-            (false, false) => Cell::from("✗").style(t.bad()),
+            (true, _) => Cell::from("✓").style(tui(GOOD)),
+            (false, true) => Cell::from("skip").style(tui(WARN)),
+            (false, false) => Cell::from("✗").style(tui(BAD)),
         };
         let when = local(report, a.ts).strftime(when_format).to_string();
         let cells = [
-            Cell::from(when).style(t.muted()),
+            Cell::from(when).style(tui(MUTED)),
             Cell::from(a.question.clone()),
-            Cell::from(a.answer.clone()).style(t.muted()),
+            Cell::from(a.answer.clone()).style(tui(MUTED)),
             Cell::from(a.given.clone()),
             mark,
             Cell::from(Line::from(secs(a.ms as f64)).right_aligned()),
@@ -991,7 +972,7 @@ fn attempt_table(
         Constraint::Length(7),
     ];
     let first = usize::from(!dated);
-    let header = Row::new(titles.into_iter().skip(first)).style(t.heading());
+    let header = Row::new(titles.into_iter().skip(first)).style(tui(HEADING));
     frame.render_widget(Table::new(rows, &widths[first..]).header(header), area);
 
     // Where the table has got to, on the panel's bottom border.
@@ -1001,7 +982,7 @@ fn attempt_table(
         let position = format!(" {}–{last} of {} ", skip + 1, attempts.len());
         let border = Rect::new(area.x, area.bottom(), area.width, 1).intersection(frame.area());
         frame.render_widget(
-            Line::from(position).style(t.muted()).right_aligned(),
+            Line::from(position).style(tui(MUTED)).right_aligned(),
             border,
         );
     }
