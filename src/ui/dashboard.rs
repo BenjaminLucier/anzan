@@ -22,8 +22,8 @@ use ratatui::{
     symbols::Marker,
     text::{Line, Span, Text},
     widgets::{
-        Axis, Block, BorderType, Cell, Chart, Dataset, GraphType, LegendPosition, List, ListState,
-        Padding, Paragraph, Row, Sparkline, Table, Wrap,
+        Axis, Block, BorderType, Cell, Chart, Dataset, GraphType, HighlightSpacing, LegendPosition,
+        List, ListState, Padding, Paragraph, Row, Sparkline, Table, Wrap,
     },
 };
 
@@ -40,7 +40,7 @@ use crate::{
         },
     },
     store::Attempt,
-    theme::{BAD, GOOD, HEADING, HEAT, INFO, MUTED, SELECTED, WARN, tui},
+    theme::{BAD, GOOD, HEADING, HEAT, INFO, MARKER, MUTED, SELECTED, WARN, tui},
 };
 
 /// Shades from least to most, for the activity heatmap.
@@ -185,7 +185,8 @@ fn render_side(dash: &Dashboard, frame: &mut Frame, area: Rect) {
     }
     frame.render_widget(summary_text, summary);
 
-    let inner = usize::from(area.width.saturating_sub(4));
+    // Borders, padding, and the selection marker's room.
+    let inner = usize::from(area.width.saturating_sub(4)).saturating_sub(MARKER.chars().count());
     let rows = report.kinds.iter().map(|k| {
         let stats = &k.stats;
         let numbers = format!(
@@ -237,7 +238,8 @@ fn window(selected: usize, len: usize, visible: usize) -> usize {
         .min(len.saturating_sub(visible))
 }
 
-/// A list down the side, scrolled to keep its selection in view.
+/// A list down the side, scrolled to keep its selection in view. The selected row is after the
+/// marker, in `SELECTED` while the list has the focus and bold otherwise.
 fn list(dash: &Dashboard, side: Side, rows: Vec<String>, frame: &mut Frame, area: Rect) {
     let focused = dash.focus == side;
     let highlight = if focused { tui(SELECTED) } else { tui(HEADING) };
@@ -249,7 +251,9 @@ fn list(dash: &Dashboard, side: Side, rows: Vec<String>, frame: &mut Frame, area
     );
     let list = List::new(rows)
         .block(numbered(side, focused))
-        .highlight_style(highlight);
+        .highlight_style(highlight)
+        .highlight_symbol(MARKER)
+        .highlight_spacing(HighlightSpacing::Always);
     let mut state = ListState::default()
         .with_offset(offset)
         .with_selected(Some(selected));

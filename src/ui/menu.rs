@@ -21,10 +21,11 @@ use crate::{
     app::{Item, Menu, Panel, available},
     config::Config,
     drill::Mode,
-    theme::{ACCENT, GOOD, INFO, MUTED, SELECTED, tui},
+    theme::{ACCENT, GOOD, INFO, MARKER, MUTED, SELECTED, tui},
 };
 
-/// Width of every panel, borders included.
+/// Width of every panel, borders included: room for the selection marker and the longest row,
+/// "■ Long multiplication", with three columns of them in an 80-column terminal.
 const PANEL_WIDTH: u16 = 26;
 
 /// Most columns of panels to use, however wide the terminal.
@@ -154,7 +155,9 @@ fn render_panel(
     frame.render_widget(Text::from(lines), inner);
 }
 
+/// A panel's row for `item`, `width` cells wide with the marker's room taken off.
 fn item_line(item: Item, config: &Config, selected: bool, width: u16) -> Line<'static> {
+    let width = width.saturating_sub(MARKER.chars().count() as u16);
     let spans: Vec<Span> = match item {
         Item::Mode(mode) => {
             let current = config.session.mode == mode;
@@ -164,11 +167,11 @@ fn item_line(item: Item, config: &Config, selected: bool, width: u16) -> Line<'s
             let label = Span::from(mode.label().to_owned());
             if !available(mode, config) {
                 // Listed, so that it can be found, but greyed out.
-                let text = format!(" ○ {kanji} {} · off", mode.label());
-                return pad(vec![Span::from(text).style(tui(MUTED))], width, selected);
+                let text = format!("○ {kanji} {} · off", mode.label());
+                return row(vec![Span::from(text).style(tui(MUTED))], selected);
             }
             vec![
-                Span::from(format!(" {mark} ")).style(if current {
+                Span::from(format!("{mark} ")).style(if current {
                     tui(ACCENT)
                 } else {
                     tui(MUTED)
@@ -186,39 +189,36 @@ fn item_line(item: Item, config: &Config, selected: bool, width: u16) -> Line<'s
         Item::Kind(kind) => {
             let on = config.problems.kinds.contains(&kind);
             let (mark, style) = if on {
-                ("[x]", tui(GOOD))
+                ("■", tui(GOOD))
             } else {
-                ("[ ]", tui(MUTED))
+                ("□", tui(MUTED))
             };
             vec![
-                Span::from(" "),
                 Span::from(mark).style(style),
                 Span::from(format!(" {}", kind.label())),
             ]
         }
     };
-    pad(spans, width, selected)
+    row(spans, selected)
 }
 
-/// `spans` filled out to `width`, so that a selection shows as a bar.
-fn pad(mut spans: Vec<Span<'static>>, width: u16, selected: bool) -> Line<'static> {
-    let used: usize = spans.iter().map(Span::width).sum();
-    spans.push(Span::from(
-        " ".repeat(usize::from(width).saturating_sub(used)),
-    ));
-    let line = Line::from(spans);
+/// `spans` after the selection marker, or as many spaces, so that rows don't shift as the
+/// selection moves.
+fn row(spans: Vec<Span<'static>>, selected: bool) -> Line<'static> {
     if selected {
-        line.patch_style(tui(SELECTED))
+        let marker = Span::from(MARKER);
+        Line::from_iter(std::iter::once(marker).chain(spans)).patch_style(tui(SELECTED))
     } else {
-        line
+        let blank = Span::from(" ".repeat(MARKER.chars().count()));
+        Line::from_iter(std::iter::once(blank).chain(spans))
     }
 }
 
 /// `label` on the left and `value` on the right of a row `width` wide. A value too long for the row
 /// is cut short with an ellipsis, rather than running under the border.
 fn setting(label: &str, value: &str, width: u16) -> Vec<Span<'static>> {
-    // A space before the label, between the two, and after the value.
-    let room = usize::from(width).saturating_sub(3 + label.len());
+    // A space between the label and the value, and after the value.
+    let room = usize::from(width).saturating_sub(2 + label.len());
     let value: String = if value.chars().count() > room {
         let kept = value.chars().take(room.saturating_sub(1));
         kept.chain(['…']).collect()
@@ -227,7 +227,7 @@ fn setting(label: &str, value: &str, width: u16) -> Vec<Span<'static>> {
     };
     let pad = room.saturating_sub(value.chars().count());
     vec![
-        Span::from(format!(" {label}{} ", " ".repeat(pad))),
+        Span::from(format!("{label}{} ", " ".repeat(pad))),
         Span::from(format!("{value} ")).style(tui(INFO)),
     ]
 }
@@ -251,16 +251,38 @@ mod tests {
     #[test]
     fn settings_fill_their_row_and_no_more() {
         let text = |value: &str| -> String {
-            let spans = setting("Submit", value, 24);
+            let spans = setting("Submit", value, 22);
             spans.iter().map(|s| s.content.as_ref()).collect()
         };
-        assert_eq!(text("auto"), " Submit            auto ");
-        assert_eq!(
-            text("a-very-long-setting-value"),
-            " Submit a-very-long-se… "
-        );
+        assert_eq!(text("auto"), "Submit           auto ");
+        assert_eq!(text("a-very-long-setting-value"), "Submit a-very-long-s… ");
         for value in ["a", "enter", "a-very-long-setting-value"] {
-            assert_eq!(text(value).chars().count(), 24, "{value}");
+            assert_eq!(text(value).chars().count(), 22, "{value}");
+        }
+    }
+
+    #[test]
+    fn selection_is_a_marker_that_shifts_nothing() {
+        let text =
+            |line: &Line| -> String { line.spans.iter().map(|s| s.content.as_ref()).collect() };
+        let spans = || vec![Span::from("■ Addition")];
+        let (selected, other) = (row(spans(), true), row(spans(), false));
+        assert_eq!(text(&selected), "▸ ■ Addition");
+        assert_eq!(text(&other), "  ■ Addition");
+        assert_eq!(selected.width(), other.width());
+        assert_eq!(selected.style, tui(SELECTED));
+        assert_eq!(other.style, ratatui::style::Style::default());
+    }
+
+    #[test]
+    fn longest_row_fits_a_panel() {
+        let config = Config::default();
+        for item in Panel::all().flat_map(Panel::items) {
+            let line = item_line(item, &config, true, PANEL_WIDTH - 2);
+            assert!(
+                line.width() <= usize::from(PANEL_WIDTH - 2),
+                "{item:?}: {line}"
+            );
         }
     }
 
