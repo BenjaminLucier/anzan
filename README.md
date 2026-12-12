@@ -246,8 +246,9 @@ r in the menu undoes them all.
 ## Colours
 
 Anzan has no colour themes of its own. It draws with the terminal's named
-colours (red, green, yellow, cyan, magenta) and dim, bold and reverse
-video, so your terminal's colour scheme, light or dark, is its theme. Set
+colours (red, green, yellow, blue, cyan) and dim and bold, never a
+background or reverse video: the selected row is bold blue after a ▸
+marker. So your terminal's colour scheme, light or dark, is its theme. Set
 [`NO_COLOR`](https://no-color.org) to turn colours off.
 
 ## History

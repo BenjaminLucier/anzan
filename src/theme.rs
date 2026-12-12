@@ -8,8 +8,9 @@
 
 use anstyle::{AnsiColor, Style};
 
-/// The thing that matters on screen: the title, the current mode, keys in the help.
-pub const ACCENT: Style = AnsiColor::Magenta.on_default();
+/// The thing that matters on screen: the title, the current mode, keys in the help. Blue, not
+/// magenta: many schemes make magenta a loud pink.
+pub const ACCENT: Style = AnsiColor::Blue.on_default();
 /// Passed, done: the score, a right answer, a day practised.
 pub const GOOD: Style = AnsiColor::Green.on_default();
 /// Needs a look: a skip, a weak spot, a new best.
@@ -22,8 +23,10 @@ pub const INFO: Style = AnsiColor::Cyan.on_default();
 pub const MUTED: Style = Style::new().dimmed();
 /// Headings, table headers and the question itself.
 pub const HEADING: Style = Style::new().bold();
-/// The selected row or item. Reverse video, never a background.
-pub const SELECTED: Style = Style::new().invert();
+/// The selected row or item, after [`MARKER`]. Never reverse video or a background.
+pub const SELECTED: Style = ACCENT.bold();
+/// Before the selected row; other rows get as many spaces, so nothing shifts as it moves.
+pub const MARKER: &str = "▸ ";
 
 /// The digit heatmap's five steps, from easier than average, through average, to harder. The
 /// legend beside it names the ends, so the colours never carry the meaning alone.
@@ -79,7 +82,8 @@ mod tests {
 
     #[test]
     fn roles_are_named_colours_and_effects() {
-        assert_eq!(tui(SELECTED).add_modifier, Modifier::REVERSED);
+        assert_eq!(tui(SELECTED).add_modifier, Modifier::BOLD);
+        assert_eq!(tui(SELECTED).fg, Some(Color::Blue));
         assert_eq!(tui(MUTED).add_modifier, Modifier::DIM);
         for style in [ACCENT, GOOD, WARN, BAD, INFO, MUTED, HEADING, SELECTED]
             .into_iter()
@@ -87,6 +91,10 @@ mod tests {
         {
             let style = ratatui::style::Style::from(style);
             assert_eq!(style.bg, None, "no backgrounds");
+            assert!(
+                (Modifier::BOLD | Modifier::DIM).contains(style.add_modifier),
+                "only bold and dim, so no reverse video: {style:?}"
+            );
             let named = [
                 Color::Red,
                 Color::Green,
