@@ -183,12 +183,12 @@ fn read<T: DeserializeOwned>(path: &Path) -> Result<Loaded<T>> {
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(loaded),
         Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
     };
-    for line in BufReader::new(file).lines() {
+    for line in BufReader::new(file).split(b'\n') {
         let line = line.with_context(|| format!("reading {}", path.display()))?;
-        if line.trim().is_empty() {
+        if line.trim_ascii().is_empty() {
             continue;
         }
-        match serde_json::from_str(&line) {
+        match serde_json::from_slice(&line) {
             Ok(row) => loaded.rows.push(row),
             Err(_) => loaded.skipped += 1,
         }
@@ -296,6 +296,21 @@ mod tests {
         let old = r#"{"id":"a","start":"2026-11-13T10:00:00Z","end":"2026-11-13T10:02:00Z","duration":120,"score":3,"completed":false,"problems":{}}"#;
         let old: SessionRecord = serde_json::from_str(old).unwrap();
         assert_eq!((old.submit, old.mode), (Submit::Auto, Mode::Jiyu));
+    }
+
+    #[test]
+    fn a_line_that_is_not_utf8_is_damaged_and_the_rest_still_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path());
+        store.append_attempt(&attempt()).unwrap();
+        let mut bytes = fs::read(store.attempts_path()).unwrap();
+        bytes.extend(b"{\"ts\":\"\xff\xfe\"}\n");
+        fs::write(store.attempts_path(), bytes).unwrap();
+        store.append_attempt(&attempt()).unwrap();
+
+        let loaded = store.attempts().unwrap();
+        assert_eq!(loaded.rows, [attempt(), attempt()]);
+        assert_eq!(loaded.skipped, 1);
     }
 
     #[test]
