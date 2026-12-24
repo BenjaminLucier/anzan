@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 2267b375d00d7177dc16cd277a962dd0bfeac5e028ced16a9303ad71565019af # shrinks to p = Convert { num: 1, den: 4, from: Fraction, to: Decimal }

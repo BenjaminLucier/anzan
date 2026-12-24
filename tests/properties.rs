@@ -148,10 +148,17 @@ proptest! {
                         prop_assert!(!answer.check(&format!("{}/{}", 2 * num, 2 * den)), "{p}");
                         prop_assert!(!answer.check(&value.to_decimal(6)), "{p}");
                     }
-                    Form::Decimal => prop_assert!(answer.check(&value.to_decimal(4)), "{p}"),
+                    Form::Decimal => {
+                        prop_assert!(answer.check(&value.to_decimal(4)), "{p}");
+                        for typed in [format!("{num}/{den}"), format!("{}/{}", 2 * num, 2 * den)] {
+                            prop_assert!(!answer.check(&typed), "{p}: {typed}");
+                        }
+                    }
                     Form::Percent => {
                         let percent = value.checked_mul(ratio(100, 1)).unwrap();
                         prop_assert!(answer.check(&percent.to_decimal(2)), "{p}");
+                        let fraction = format!("{}/{}", percent.num(), percent.den());
+                        prop_assert!(answer.check(&fraction), "{p}: {fraction}");
                     }
                 }
             }

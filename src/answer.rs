@@ -10,6 +10,9 @@ pub enum Answer {
     Exact(Rational),
     /// A number close enough to this one.
     Approx(Rational, Tolerance),
+    /// This number written as a decimal, not as a fraction: exactly if its decimal ends, or else to
+    /// this many places.
+    Decimal(Rational, u32),
     /// This number written as a fraction in lowest terms, such as `3/8`, or as a plain integer if
     /// it is one.
     Fraction(Rational),
@@ -33,12 +36,24 @@ impl Answer {
         Self::Exact(Rational::int(n))
     }
 
+    /// `value` exactly if its decimal ends, or else to `places` places.
+    pub fn rounded(value: Rational, places: u32) -> Self {
+        if value.terminates() {
+            Self::Exact(value)
+        } else {
+            Self::Approx(value, Tolerance::Places(places))
+        }
+    }
+
     /// Whether `input` is a correct answer.
     pub fn check(&self, input: &str) -> bool {
         match self {
             Answer::Exact(value) => parse_number(input) == Some(*value),
             Answer::Approx(value, tolerance) => {
                 parse_number(input).is_some_and(|x| tolerance.accepts(*value, x))
+            }
+            Answer::Decimal(value, places) => {
+                !input.contains('/') && Self::rounded(*value, *places).check(input)
             }
             Answer::Fraction(value) => parse_fraction(input) == Some(*value),
             Answer::YesNo(value) => parse_yes_no(input) == Some(*value),
@@ -78,6 +93,7 @@ impl fmt::Display for Answer {
             Answer::Approx(value, Tolerance::Relative(_)) => {
                 write!(f, "≈ {}", value.to_decimal(2))
             }
+            Answer::Decimal(value, places) => Self::rounded(*value, *places).fmt(f),
             Answer::Fraction(value) if value.is_integer() => write!(f, "{value}"),
             Answer::Fraction(value) => write!(f, "{}/{}", value.num(), value.den()),
             Answer::YesNo(value) => f.write_str(if *value { "yes" } else { "no" }),
