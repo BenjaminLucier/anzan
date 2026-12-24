@@ -241,6 +241,15 @@ are scored, and how large the question is drawn. Scoring is recomputed from the 
 changing it rescores the past as well. Unknown keys are errors, so a typo
 never goes unnoticed.
 
+Any setting can also come from an environment variable: `ANZAN_`, the
+section, two underscores and the key. It overrides the file, and
+command-line flags override both. An unknown name is an error here too.
+
+```sh
+ANZAN_SESSION__DURATION=60 anzan
+ANZAN_PROBLEMS__KINDS='[add,sub]' ANZAN_PROBLEMS__ADD_SUB__LHS='[10,99]' anzan
+```
+
 Changes made in the menu last until Anzan exits and are never written back;
 r in the menu undoes them all.
 
