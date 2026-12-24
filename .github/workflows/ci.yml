@@ -1,3 +1,5 @@
+# Made by `logos verify ci` from the checks `logos verify` runs, so CI and a local run agree. Run
+# it again when they change. Jobs of this repo's own go after the standard ones, and it keeps them.
 name: CI
 
 on:
@@ -8,6 +10,7 @@ on:
     # Weekly, so new security advisories show up between pushes.
     - cron: "0 6 * * 1"
   workflow_dispatch:
+  workflow_call:
 
 permissions: {}
 
@@ -49,7 +52,7 @@ jobs:
           toolchain: stable
           components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
   test:
     name: Test (${{ matrix.os }})
@@ -71,9 +74,9 @@ jobs:
       - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest
-      - run: cargo nextest run --locked
-      # nextest doesn't run doc tests.
-      - run: cargo test --doc --locked
+      - run: cargo nextest run --workspace --all-features --locked --lib --bins --no-tests=pass
+      - run: cargo test --doc --workspace --all-features --locked
+      - run: cargo nextest run --workspace --all-features --locked --test '*' --no-tests=pass
 
   msrv:
     name: MSRV
@@ -106,7 +109,9 @@ jobs:
       - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-deny
-      - run: cargo deny --locked check
+      - run: cargo deny --locked check bans licenses sources
+      # Known vulnerabilities, as `logos verify dependencies` checks them.
+      - run: cargo deny check advisories
 
   zizmor:
     name: Workflow audit
@@ -121,7 +126,7 @@ jobs:
         with:
           advanced-security: false
 
-  # The one check branch protection requires, so jobs can change freely.
+  # The one check the ruleset requires, so jobs can change freely.
   ci:
     name: CI
     if: always()
