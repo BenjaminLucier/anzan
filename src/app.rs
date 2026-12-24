@@ -315,7 +315,11 @@ mod tests {
     use ratatui::crossterm::event::KeyEventKind;
 
     use super::*;
-    use crate::{config::Submit, store::Attempt};
+    use crate::{
+        config::Submit,
+        problem::{Form, Kind, Problem},
+        store::Attempt,
+    };
 
     const DURATION: Duration = Duration::from_secs(120);
 
@@ -484,6 +488,37 @@ mod tests {
         type_str(&mut app, &answer, t0);
         press(&mut app, KeyCode::Enter, t0);
         assert!(session(&app).correction.is_none());
+    }
+
+    #[test]
+    fn a_decimal_question_refuses_a_fraction_in_either_mode() {
+        for submit in [Submit::Auto, Submit::Enter] {
+            let t0 = Instant::now();
+            let mut config = Config::default();
+            config.session.submit = submit;
+            config.problems.kinds = vec![Kind::Convert];
+            let mut app =
+                App::new(config, StdRng::seed_from_u64(0), t0, wall_epoch()).start_now(t0);
+            let (question, fraction) = loop {
+                match session(&app).problem {
+                    problem @ Problem::Convert {
+                        num,
+                        den,
+                        to: Form::Decimal,
+                        ..
+                    } => break (problem, format!("{num}/{den}")),
+                    _ => press(&mut app, KeyCode::Tab, t0),
+                }
+            };
+            type_str(&mut app, &fraction, t0);
+            assert_eq!(session(&app).problem, question, "{submit:?}: {fraction}");
+            press(&mut app, KeyCode::Enter, t0);
+            assert_eq!(
+                (session(&app).score, session(&app).wrong),
+                (0, 1),
+                "{submit:?}: {fraction}"
+            );
+        }
     }
 
     #[test]

@@ -515,8 +515,8 @@ impl Problem {
                 let value = self.value();
                 match to {
                     Form::Fraction => Answer::Fraction(value),
-                    Form::Decimal => decimal(value, REPEATING_PLACES),
-                    Form::Percent => decimal(percent(value), REPEATING_PLACES - 2),
+                    Form::Decimal => Answer::Decimal(value, REPEATING_PLACES),
+                    Form::Percent => Answer::rounded(percent(value), REPEATING_PLACES - 2),
                 }
             }
             Problem::PercentOf { rate, amount } => Answer::Exact(ratio(rate * amount, 100)),
@@ -682,15 +682,6 @@ impl Problem {
     }
 }
 
-/// `value` exactly if its decimal ends, or else to `places` places.
-fn decimal(value: Rational, places: u32) -> Answer {
-    if value.terminates() {
-        Answer::Exact(value)
-    } else {
-        Answer::Approx(value, Tolerance::Places(places))
-    }
-}
-
 /// `value` as a percentage: 3/8 is 37.5.
 fn percent(value: Rational) -> Rational {
     value
@@ -834,17 +825,17 @@ mod tests {
         let p = convert(1, 7, Form::Fraction, Form::Decimal);
         assert_eq!(p.to_string(), "1/7 as a decimal");
         assert_eq!(p.answer().to_string(), "≈ 0.1429");
-        assert!(p.answer().check("0.142857"));
+        assert!(p.answer().check("0.142857") && !p.answer().check("1/7"));
         let p = convert(1, 8, Form::Fraction, Form::Percent);
         assert!(p.answer().check("12.5") && p.answer().check("12.5%"));
         let p = convert(1, 3, Form::Fraction, Form::Percent);
-        assert!(p.answer().check("33.33"));
+        assert!(p.answer().check("33.33") && p.answer().check("100/3"));
         let p = convert(3, 8, Form::Decimal, Form::Fraction);
         assert_eq!(p.to_string(), "0.375 as a fraction");
         assert!(p.answer().check("3/8") && !p.answer().check("0.375"));
         let p = convert(1, 16, Form::Percent, Form::Decimal);
         assert_eq!(p.to_string(), "6.25% as a decimal");
-        assert!(p.answer().check("0.0625"));
+        assert!(p.answer().check("0.0625") && !p.answer().check("1/16"));
     }
 
     #[test]
