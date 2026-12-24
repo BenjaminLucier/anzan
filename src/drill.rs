@@ -267,7 +267,9 @@ impl Drill {
         drill.model = SkillModel::build(&history.attempts, scoring, now);
         let since = match window {
             0 => Timestamp::MIN,
-            days => now - SignedDuration::from_hours(24 * i64::from(days)),
+            days => now
+                .saturating_sub(SignedDuration::from_hours(24 * i64::from(days)))
+                .unwrap_or(Timestamp::MIN),
         };
         // Not assuming the history is in order: a clock set back between sessions would otherwise
         // hide everything before it.
@@ -604,5 +606,19 @@ mod tests {
         }
         let after = rate(&d);
         assert!(after > 3 * before.max(5), "{before} → {after}");
+    }
+
+    #[test]
+    fn a_window_longer_than_time_itself_keeps_all_history() {
+        let plan = Mode::Oni.plan(&DrillConfig::default());
+        let d = Drill::new(
+            plan,
+            &settings(),
+            &history(),
+            &Scoring::default(),
+            u32::MAX,
+            now(),
+        );
+        assert_eq!(d.items.len(), 36);
     }
 }
