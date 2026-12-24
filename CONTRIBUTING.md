@@ -26,7 +26,14 @@ cargo build --release && target/release/anzan
 
 ## Before opening a pull request
 
-CI runs these, and all must pass:
+CI must pass. With [just](https://just.systems), one command runs what CI
+runs:
+
+```sh
+just check   # needs cargo-nextest, cargo-deny, zizmor and Rust 1.88
+```
+
+or run the parts that matter most by hand:
 
 ```sh
 cargo fmt --all --check
