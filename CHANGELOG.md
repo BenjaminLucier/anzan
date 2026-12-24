@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+## [0.4.0](https://github.com/BenjaminLucier/anzan/compare/v0.3.1...v0.4.0) - 2026-12-24
+
+### Added
+
+- Take settings from environment variables ([#35](https://github.com/BenjaminLucier/anzan/pull/35))
+
+### Fixed
+
+- Keep the answer saved after a line was cut short ([#21](https://github.com/BenjaminLucier/anzan/pull/21))
+- Skip a damaged history line that is not UTF-8 ([#22](https://github.com/BenjaminLucier/anzan/pull/22))
+- Date answers correctly after the computer sleeps ([#23](https://github.com/BenjaminLucier/anzan/pull/23))
+- Never let an export empty the history or an earlier export ([#24](https://github.com/BenjaminLucier/anzan/pull/24))
+- Say so when there is no terminal to practise in ([#25](https://github.com/BenjaminLucier/anzan/pull/25))
+- Accept a leading plus sign in answers ([#26](https://github.com/BenjaminLucier/anzan/pull/26))
+- Accept any history window without a panic ([#27](https://github.com/BenjaminLucier/anzan/pull/27))
+- Record a session of any length without a panic ([#28](https://github.com/BenjaminLucier/anzan/pull/28))
+- Refuse a fraction where the question asks for a decimal ([#36](https://github.com/BenjaminLucier/anzan/pull/36))
+
+### Documentation
+
+- Say exactly which approximate answers count ([#33](https://github.com/BenjaminLucier/anzan/pull/33))
+
 ## [0.3.1](https://github.com/BenjaminLucier/anzan/compare/v0.3.0...v0.3.1) - 2026-12-12
 
 ### Added
