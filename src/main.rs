@@ -1,9 +1,9 @@
 use std::{
     fs,
-    io::{self, Write as _},
+    io::{self, IsTerminal as _, Write as _},
     path::Path,
     process::ExitCode,
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use anyhow::{Context, Result, bail};
@@ -104,7 +104,18 @@ fn practice(config: Config, config_path: &Path, start: bool) -> Result<()> {
         app = app.start_now(now);
     }
     let size = question_size(question);
+    check_terminal()?;
     ratatui::run(|terminal| run(terminal, app, &store, size))
+}
+
+/// Fails where there is no terminal to draw on or to read keys from, which `ratatui::run` would
+/// panic on. Standard input may be redirected: keys then come from the controlling terminal.
+fn check_terminal() -> Result<()> {
+    if !io::stdout().is_terminal() {
+        bail!("practising needs a terminal, and standard output is not one");
+    }
+    event::poll(Duration::ZERO).context("practising needs a terminal to read keys from")?;
+    Ok(())
 }
 
 /// Redraws after every key, and on each whole second while the clock runs. Saves whatever the app
