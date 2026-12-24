@@ -115,8 +115,9 @@ Answers can be written however is natural:
 - Fractions, when asked for: in lowest terms, such as `3/8`.
 - Yes or no: `y` or `n`, which also submits straight away.
 - Prime factors: in any order, as `2 2 2 3`, `2*2*2*3` or `2^3 3`.
-- Approximations, such as square roots: to the places asked, give or take
-  one in the last place.
+- Approximations, such as square roots: to the places asked, with the last
+  place rounded up or down, so `7.07` and `7.08` are both right for √50.
+  Compound growth may be 0.5% off, and doubling times 5%.
 
 ## Problems
 
