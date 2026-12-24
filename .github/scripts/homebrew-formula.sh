@@ -13,9 +13,15 @@ base="https://github.com/BenjaminLucier/anzan/releases/download/v${version}"
 # heredoc's $(...) would not stop the script.
 sha() {
   local file="$dir/anzan-$1.sha256" hash
-  [ -f "$file" ] || { echo "missing $file" >&2; exit 1; }
-  hash=$(cut -d ' ' -f 1 < "$file")
-  [[ $hash =~ ^[0-9a-f]{64}$ ]] || { echo "no SHA-256 in $file" >&2; exit 1; }
+  [ -f "$file" ] || {
+    echo "missing $file" >&2
+    exit 1
+  }
+  hash=$(cut -d ' ' -f 1 <"$file")
+  [[ $hash =~ ^[0-9a-f]{64}$ ]] || {
+    echo "no SHA-256 in $file" >&2
+    exit 1
+  }
   echo "$hash"
 }
 

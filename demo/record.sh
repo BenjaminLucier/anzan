@@ -20,7 +20,7 @@ export PATH="$root/target/release:$PATH"
 record() {
   local tape="$tmp/$1-$2.tape" data="$tmp/data-$1-$2"
   sed -e "s|@OUT@|$out|g" -e "s|@TMP@|$tmp|g" -e "s|@SET@|$2|g" -e "s|@SCHEME@|$3|g" \
-    "demo/$1.tape" > "$tape"
+    "demo/$1.tape" >"$tape"
   "$root/target/release/examples/demo_data" "$data"
   mkdir -p "$out/$2"
   echo "recording $1 ($2)"
@@ -34,7 +34,7 @@ questions() {
   ffmpeg -loglevel error -y \
     -i "$tmp/$1-question-multiplication.png" -i "$tmp/$1-question-fraction.png" \
     -i "$tmp/$1-question-square-root.png" -i "$tmp/$1-question-square.png" \
-    -filter_complex "[0]$crop[a];[1]$crop[b];[2]$crop[c];[3]$crop[d];[a][b]hstack[t];[c][d]hstack[u];[t][u]vstack" \
+    -filter_complex "[0]${crop}[a];[1]${crop}[b];[2]${crop}[c];[3]${crop}[d];[a][b]hstack[t];[c][d]hstack[u];[t][u]vstack" \
     "$out/$1/questions.png"
 }
 
