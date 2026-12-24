@@ -193,21 +193,25 @@ fn run_config(command: &ConfigCommand, path: &Path) -> Result<()> {
 
 fn run_export(table: Table, output: Option<&Path>) -> Result<()> {
     let store = Store::new(store::data_dir()?);
-    let out: Box<dyn io::Write> = match output {
-        Some(path) => Box::new(
-            fs::File::create(path).with_context(|| format!("creating {}", path.display()))?,
-        ),
-        None => Box::new(io::stdout().lock()),
-    };
+    if let Some(path) = output
+        && [store.attempts_path(), store.sessions_path()]
+            .iter()
+            .any(|history| is_same_file(history, path))
+    {
+        bail!(
+            "{} is the practice history itself; export to another file",
+            path.display()
+        );
+    }
     let skipped = match table {
         Table::Attempts => {
             let loaded = store.attempts()?;
-            export::attempts(&loaded.rows, out)?;
+            export::attempts(&loaded.rows, open_output(output)?)?;
             loaded.skipped
         }
         Table::Sessions => {
             let loaded = store.sessions()?;
-            export::sessions(&loaded.rows, out)?;
+            export::sessions(&loaded.rows, open_output(output)?)?;
             loaded.skipped
         }
     };
@@ -218,4 +222,19 @@ fn run_export(table: Table, output: Option<&Path>) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// The file at `path`, emptied, or standard output. Open it only once there is something to write.
+fn open_output(path: Option<&Path>) -> Result<Box<dyn io::Write>> {
+    Ok(match path {
+        Some(path) => Box::new(
+            fs::File::create(path).with_context(|| format!("creating {}", path.display()))?,
+        ),
+        None => Box::new(io::stdout().lock()),
+    })
+}
+
+/// Whether both paths lead to one file that exists.
+fn is_same_file(a: &Path, b: &Path) -> bool {
+    matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
 }
