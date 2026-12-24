@@ -767,6 +767,20 @@ mod tests {
     }
 
     #[test]
+    fn a_session_too_long_to_time_is_still_recorded() {
+        let t0 = Instant::now();
+        let mut config = Config::default();
+        config.session.duration = u64::MAX;
+        let mut app = App::new(config, StdRng::seed_from_u64(0), t0, wall_epoch()).start_now(t0);
+        press(&mut app, KeyCode::Tab, t0 + secs(10.0));
+        press(&mut app, KeyCode::Esc, t0 + secs(30.0));
+        let [Record::Attempt(_), Record::Session(session)] = &records(&mut app)[..] else {
+            panic!("expected a skip and then the session");
+        };
+        assert_eq!(session.end, "2026-11-13T10:00:30Z".parse().unwrap());
+    }
+
+    #[test]
     fn restart_starts_a_new_session() {
         let (mut app, t0) = new_app();
         let first = session(&app).id.clone();
