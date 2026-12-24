@@ -124,7 +124,9 @@ fn run(
             None => true,
         };
         if ready && let Event::Key(key) = event::read()? {
-            app.handle_key(key, Instant::now());
+            let now = Instant::now();
+            app.sync_clock(now, Timestamp::now());
+            app.handle_key(key, now);
         }
     }
     save(&mut app, store)
