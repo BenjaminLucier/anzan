@@ -142,7 +142,7 @@ fn refused_files_name_the_file_the_line_and_the_key() {
 fn refused_settings_name_the_file_and_the_key() {
     for (file, want) in [
         ("[session]\nduration = 0", "`session.duration` must be"),
-        ("[session]\nmode = \"custom\"", "`source` or `focus`"),
+        ("[session]\nmode = \"custom\"", "the custom mode needs"),
         ("[drill]\nfocus = 11", "`drill.focus` must be"),
         ("[scoring]\nskip = inf", "`scoring` values must be"),
         ("[scoring]\nskip = nan", "`scoring` values must be"),
@@ -199,4 +199,115 @@ fn a_broken_config_can_still_be_replaced() {
             .success()
     );
     assert_eq!(show(None, &vars), show(None, &[]));
+}
+
+#[test]
+fn environment_variables_change_settings_over_the_file() {
+    let file = Some("[session]\nduration = 60\nmode = \"oni\"\n[theme]\nquestion = \"large\"");
+    for (name, value, want) in [
+        ("ANZAN_SESSION__DURATION", "90", "duration = 90"),
+        (
+            "ANZAN_SESSION__DURATION",
+            "18446744073709551615",
+            "duration = 18446744073709551615",
+        ),
+        ("ANZAN_SESSION__SUBMIT", "enter", "submit = \"enter\""),
+        ("ANZAN_SESSION", "{submit=enter}", "submit = \"enter\""),
+        (
+            "ANZAN_PROBLEMS__KINDS",
+            "[add,bps]",
+            "kinds = [\"add\", \"bps\"]",
+        ),
+        (
+            "ANZAN_PROBLEMS__PERCENT__CHANGES",
+            "[-30, 40]",
+            "changes = [-30, 40]",
+        ),
+        ("ANZAN_SCORING__WRONG", "1", "wrong = 1.0"),
+        ("ANZAN_SCORING__BY_SUBMIT", "false", "by_submit = false"),
+        ("ANZAN_DRILL__FOCUS", "-2.5", "focus = -2.5"),
+        ("ANZAN_DISPLAY__QUESTION", "plain", "question = \"plain\""),
+    ] {
+        let lines = changed(file, &[(name, value)]);
+        assert!(
+            lines.contains(&want.to_owned()),
+            "{name}={value}: {lines:?}"
+        );
+        assert!(lines.contains(&"mode = \"oni\"".to_owned()), "{lines:?}");
+    }
+}
+
+#[test]
+fn a_refused_environment_variable_is_named() {
+    for (name, value, want) in [
+        (
+            "ANZAN_SESSION__DURATON",
+            "60",
+            "unknown field: found `duraton`",
+        ),
+        (
+            "ANZAN_SESION__DURATION",
+            "60",
+            "unknown field: found `sesion`",
+        ),
+        (
+            "ANZAN_SESSION_DURATION",
+            "60",
+            "unknown field: found `session_duration`",
+        ),
+        (
+            "ANZAN_THEME__QUESTION",
+            "large",
+            "unknown field: found `theme`",
+        ),
+        ("ANZAN_SESSION__DURATION", "", "expected u64"),
+        ("ANZAN_SESSION__DURATION", "1m", "expected u64"),
+        ("ANZAN_SESSION__DURATION", "-1", "expected u64"),
+        ("ANZAN_SESSION__DURATION", "60.0", "expected u64"),
+        ("ANZAN_SESSION", "60", "expected struct SessionConfig"),
+        (
+            "ANZAN_SESSION__MODE",
+            "huge",
+            "unknown variant: found `huge`",
+        ),
+        ("ANZAN_SESSION__MODE", "1", "expected enum Mode"),
+        ("ANZAN_SESSION", "{mode=1}", "expected enum Mode"),
+        ("ANZAN_PROBLEMS__KINDS", "add,sub", "expected a sequence"),
+        ("ANZAN_PROBLEMS__KINDS", "[add,1]", "expected enum Kind"),
+        (
+            "ANZAN_PROBLEMS__KINDS",
+            "[add,pow]",
+            "unknown variant: found `pow`",
+        ),
+        ("ANZAN_PROBLEMS__ADD_SUB__LHS", "[9,2]", "is empty"),
+        ("ANZAN_SESSION__DURATION", "0", "`session.duration` must be"),
+        ("ANZAN_SCORING__SKIP", "-1", "`scoring` values must be"),
+    ] {
+        // Another variable, which is right, does not take the blame.
+        let vars = [("ANZAN_DISPLAY__QUESTION", "plain"), (name, value)];
+        let err = refusal(None, &vars, &["config", "show"]);
+        assert!(
+            err.contains(name) && err.contains(want),
+            "{name}={value}: {err}"
+        );
+    }
+}
+
+#[test]
+fn variables_that_are_not_settings_are_left_alone() {
+    let vars = [
+        ("ANZAN_SEED", "1"),
+        ("ANZAN_VERSION", "0.3.1"),
+        ("ANZAN_INSTALL_DIR", "/nowhere"),
+    ];
+    assert_eq!(show(None, &vars), show(None, &[]));
+}
+
+#[test]
+fn flags_win_over_the_environment() {
+    let vars = [("ANZAN_SESSION__DURATION", "60")];
+    let err = refusal(None, &vars, &["--duration", "0"]);
+    assert!(err.starts_with("error: in command-line flags: "), "{err}");
+    let err = refusal(None, &vars, &["--submit", "enter"]);
+    assert!(err.contains("terminal"), "{err}");
 }

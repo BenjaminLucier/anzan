@@ -18,6 +18,7 @@ use anzan::{
     ui::{self, QuestionSize},
 };
 use clap::Parser;
+use figment::Figment;
 use jiff::Timestamp;
 use rand::{SeedableRng, rngs::StdRng};
 use ratatui::{
@@ -44,9 +45,7 @@ fn run_command(cli: Cli) -> Result<()> {
         Some(Command::Config(command)) => run_config(&command, &config_path),
         Some(Command::Export { table, output }) => run_export(table, output.as_deref()),
         None => {
-            let mut config = Config::load(&config_path)?;
-            cli.session.apply(&mut config);
-            config.validate().context("in command-line flags")?;
+            let config = Config::load(&config_path, cli.session.layer())?;
             practice(config, &config_path, cli.session.is_set())
         }
     }
@@ -197,7 +196,10 @@ fn run_config(command: &ConfigCommand, path: &Path) -> Result<()> {
                 .with_context(|| format!("writing {}", path.display()))?;
             anstream::eprintln!("wrote {}", theme::paint(INFO, path.display()));
         }
-        ConfigCommand::Show => write!(out, "{}", toml::to_string(&Config::load(path)?)?)?,
+        ConfigCommand::Show => {
+            let config = Config::load(path, Figment::new())?;
+            write!(out, "{}", toml::to_string(&config)?)?;
+        }
     }
     Ok(())
 }

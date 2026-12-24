@@ -3,12 +3,9 @@
 use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
+use figment::{Figment, providers::Serialized};
 
-use crate::{
-    config::{Config, Submit},
-    drill::Mode,
-    problem::Kind,
-};
+use crate::{config::Submit, drill::Mode, problem::Kind};
 
 #[derive(Debug, Parser)]
 #[command(version, about = "暗算 anzan: a terminal trainer for mental math")]
@@ -91,20 +88,22 @@ impl SessionArgs {
             || self.mode.is_some()
     }
 
-    /// Applies these overrides on top of `config`.
-    pub fn apply(&self, config: &mut Config) {
+    /// The flags given, as a layer over the rest of the config.
+    pub fn layer(&self) -> Figment {
+        let mut layer = Figment::new();
         if let Some(duration) = self.duration {
-            config.session.duration = duration;
+            layer = layer.merge(Serialized::default("session.duration", duration));
         }
         if let Some(kinds) = &self.kinds {
-            config.problems.kinds.clone_from(kinds);
+            layer = layer.merge(Serialized::default("problems.kinds", kinds));
         }
         if let Some(submit) = self.submit {
-            config.session.submit = submit;
+            layer = layer.merge(Serialized::default("session.submit", submit));
         }
         if let Some(mode) = self.mode {
-            config.session.mode = mode;
+            layer = layer.merge(Serialized::default("session.mode", mode));
         }
+        layer
     }
 }
 
@@ -113,6 +112,7 @@ mod tests {
     use clap::CommandFactory;
 
     use super::*;
+    use crate::config::Config;
 
     fn parse(args: &[&str]) -> Result<Cli, clap::Error> {
         Cli::try_parse_from(std::iter::once("anzan").chain(args.iter().copied()))
@@ -136,8 +136,10 @@ mod tests {
             "oni",
         ])
         .unwrap();
-        let mut config = Config::default();
-        cli.session.apply(&mut config);
+        let config: Config = Figment::from(Serialized::defaults(Config::default()))
+            .merge(cli.session.layer())
+            .extract()
+            .unwrap();
         assert_eq!(config.session.duration, 60);
         assert_eq!(config.problems.kinds, [Kind::Add, Kind::Sub]);
         assert_eq!(config.session.submit, Submit::Enter);

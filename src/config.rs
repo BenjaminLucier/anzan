@@ -1,4 +1,5 @@
-//! User configuration, read from `config.toml`.
+//! User configuration: the defaults, then `config.toml`, then environment variables, then
+//! command-line flags, each overriding the ones before.
 //!
 //! Every field has a default, so a config file only needs the settings it changes. Unknown keys are
 //! errors, so a typo cannot be silently ignored, with one exception: the `[theme]` section of
@@ -10,8 +11,12 @@ use std::{
     time::Duration,
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use etcetera::BaseStrategy;
+use figment::{
+    Figment,
+    providers::{Env, Serialized},
+};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -21,7 +26,7 @@ use crate::{
 };
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
-#[serde(from = "ConfigFile")]
+#[serde(deny_unknown_fields)]
 pub struct Config {
     pub session: SessionConfig,
     pub problems: Settings,
@@ -167,12 +172,31 @@ impl SessionConfig {
     }
 }
 
+/// What the names of the environment variables that change settings start with. Two underscores
+/// separate a section from its key: `ANZAN_SESSION__DURATION`.
+const ENV_PREFIX: &str = "ANZAN_";
+
+/// The variables that start with `ENV_PREFIX` but are not settings: the ones `config_path`,
+/// `store::data_dir` and the seed read, and the ones that tell the installer what to install.
+const NOT_SETTINGS: [&str; 5] = ["config", "data_dir", "seed", "version", "install_dir"];
+
 impl Config {
     /// A commented config file holding the defaults, for `anzan config init`.
     pub const TEMPLATE: &str = include_str!("default_config.toml");
 
+    /// The settings in effect: the file at `path` if there is one, the environment, then `flags`.
+    pub fn load(path: &Path, flags: Figment) -> Result<Self> {
+        let config = Self::from_file(path)?.with_env()?;
+        let config: Self = Figment::from(Serialized::defaults(config))
+            .merge(flags)
+            .extract()
+            .context("in command-line flags")?;
+        config.validate().context("in command-line flags")?;
+        Ok(config)
+    }
+
     /// Reads the config at `path`, or returns the defaults if there is no file there.
-    pub fn load(path: &Path) -> Result<Self> {
+    fn from_file(path: &Path) -> Result<Self> {
         match std::fs::read_to_string(path) {
             Ok(text) => Self::parse(&text).with_context(|| format!("in {}", path.display())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
@@ -180,9 +204,33 @@ impl Config {
         }
     }
 
+    /// The config in a file holding `text`. Not figment's own TOML layer: that reads an older TOML
+    /// than this crate accepts, and its errors do not say which line is wrong.
     pub fn parse(text: &str) -> Result<Self> {
-        let config: Self = toml::from_str(text)?;
+        let config: Self = toml::from_str::<ConfigFile>(text)?.into();
         config.validate()?;
+        Ok(config)
+    }
+
+    fn with_env(self) -> Result<Self> {
+        let env = Env::prefixed(ENV_PREFIX).split("__").ignore(&NOT_SETTINGS);
+        let config: Self = Figment::from(Serialized::defaults(self))
+            .merge(env.clone())
+            .extract()
+            .map_err(|err| {
+                let culprit = env
+                    .iter()
+                    .map(|(key, _)| key.into_string())
+                    .find(|key| key.split('.').zip(&err.path).all(|(a, b)| a == b));
+                match culprit {
+                    Some(key) => anyhow!("in {}: {}", variable(&key), err.kind),
+                    None => err.into(),
+                }
+            })?;
+        config.validate().with_context(|| {
+            let variables: Vec<_> = env.iter().map(|(key, _)| variable(key.as_str())).collect();
+            format!("in the environment ({})", variables.join(", "))
+        })?;
         Ok(config)
     }
 
@@ -197,6 +245,14 @@ impl Config {
         }
         self.scoring.validate().map_err(anyhow::Error::msg)
     }
+}
+
+/// The environment variable that sets `key`, such as `session.duration`.
+fn variable(key: &str) -> String {
+    format!(
+        "{ENV_PREFIX}{}",
+        key.replace('.', "__").to_ascii_uppercase()
+    )
 }
 
 /// `$ANZAN_CONFIG` if set, otherwise `$XDG_CONFIG_HOME/anzan/config.toml`. XDG paths are used on
@@ -262,7 +318,7 @@ mod tests {
 
     #[test]
     fn missing_file_gives_defaults() {
-        let config = Config::load(Path::new("/nonexistent/anzan/config.toml")).unwrap();
+        let config = Config::from_file(Path::new("/nonexistent/anzan/config.toml")).unwrap();
         assert_eq!(config, Config::default());
     }
 
