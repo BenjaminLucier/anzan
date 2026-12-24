@@ -182,7 +182,7 @@ impl fmt::Display for ParseRationalError {
     }
 }
 
-/// Parses integers (`-12`, `1,000`), decimals (`0.125`, `.5`) and fractions (`3/8`, `-1/7`).
+/// Parses integers (`-12`, `+8`, `1,000`), decimals (`0.125`, `.5`) and fractions (`3/8`, `-1/7`).
 impl FromStr for Rational {
     type Err = ParseRationalError;
 
@@ -199,14 +199,14 @@ impl FromStr for Rational {
     }
 }
 
-/// `-12`, `0.125`, `.5`, `3.`: an optional minus sign, then digits with at most one decimal point.
+/// `-12`, `0.125`, `.5`, `3.`: an optional sign, then digits with at most one decimal point.
 fn parse_decimal(s: &str) -> Option<Rational> {
     // More digits than this could overflow i128.
     const MAX_DIGITS: usize = 30;
 
     let (negative, s) = match s.strip_prefix('-') {
         Some(rest) => (true, rest),
-        None => (false, s),
+        None => (false, s.strip_prefix('+').unwrap_or(s)),
     };
     let (int, frac) = s.split_once('.').unwrap_or((s, ""));
     let digits = int.len() + frac.len();
@@ -266,12 +266,14 @@ mod tests {
         assert_eq!(parse("3/8"), Some(r(3, 8)));
         assert_eq!(parse("-1/7"), Some(r(-1, 7)));
         assert_eq!(parse(" 7 "), Some(r(7, 1)));
+        assert_eq!(parse("+42"), Some(r(42, 1)));
+        assert_eq!(parse("+3/8"), Some(r(3, 8)));
     }
 
     #[test]
     fn rejects_what_is_not_a_number() {
         for s in [
-            "", "-", ".", "1.2.3", "1/0", "a", "1/", "/2", "--1", "1e3", "½",
+            "", "-", ".", "1.2.3", "1/0", "a", "1/", "/2", "--1", "+-1", "++1", "+", "1e3", "½",
         ] {
             assert_eq!(parse(s), None, "{s:?}");
         }
