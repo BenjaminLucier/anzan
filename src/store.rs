@@ -6,7 +6,7 @@
 
 use std::{
     fs::{self, OpenOptions},
-    io::{BufRead, BufReader, ErrorKind, Write},
+    io::{self, BufRead, BufReader, ErrorKind, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
 };
 
@@ -166,11 +166,29 @@ impl Store {
         // One write per row, so with O_APPEND each row lands whole.
         OpenOptions::new()
             .create(true)
+            .read(true)
             .append(true)
             .open(path)
-            .and_then(|mut file| file.write_all(line.as_bytes()))
+            .and_then(|mut file| {
+                // A crash can leave the last line cut short. Joined to it, this row would be lost.
+                if !ends_a_line(&mut file)? {
+                    line.insert(0, '\n');
+                }
+                file.write_all(line.as_bytes())
+            })
             .with_context(|| format!("writing {}", path.display()))
     }
+}
+
+/// Whether `file` is empty or its last line is complete.
+fn ends_a_line(file: &mut fs::File) -> io::Result<bool> {
+    if file.metadata()?.len() == 0 {
+        return Ok(true);
+    }
+    let mut last = [0];
+    file.seek(SeekFrom::End(-1))?;
+    file.read_exact(&mut last)?;
+    Ok(last == *b"\n")
 }
 
 fn read<T: DeserializeOwned>(path: &Path) -> Result<Loaded<T>> {
@@ -183,12 +201,12 @@ fn read<T: DeserializeOwned>(path: &Path) -> Result<Loaded<T>> {
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(loaded),
         Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
     };
-    for line in BufReader::new(file).lines() {
+    for line in BufReader::new(file).split(b'\n') {
         let line = line.with_context(|| format!("reading {}", path.display()))?;
-        if line.trim().is_empty() {
+        if line.trim_ascii().is_empty() {
             continue;
         }
-        match serde_json::from_str(&line) {
+        match serde_json::from_slice(&line) {
             Ok(row) => loaded.rows.push(row),
             Err(_) => loaded.skipped += 1,
         }
@@ -207,6 +225,8 @@ pub fn data_dir() -> Result<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
+
     use super::*;
 
     fn attempt() -> Attempt {
@@ -299,6 +319,21 @@ mod tests {
     }
 
     #[test]
+    fn a_line_that_is_not_utf8_is_damaged_and_the_rest_still_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path());
+        store.append_attempt(&attempt()).unwrap();
+        let mut bytes = fs::read(store.attempts_path()).unwrap();
+        bytes.extend(b"{\"ts\":\"\xff\xfe\"}\n");
+        fs::write(store.attempts_path(), bytes).unwrap();
+        store.append_attempt(&attempt()).unwrap();
+
+        let loaded = store.attempts().unwrap();
+        assert_eq!(loaded.rows, [attempt(), attempt()]);
+        assert_eq!(loaded.skipped, 1);
+    }
+
+    #[test]
     fn clear_deletes_the_history_and_nothing_else() {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::new(dir.path());
@@ -340,5 +375,34 @@ mod tests {
         let loaded = store.attempts().unwrap();
         assert_eq!(loaded.rows, [attempt()]);
         assert_eq!(loaded.skipped, 2);
+    }
+
+    proptest! {
+        /// However much of the last write a crash kept, the next row lands on a line of its own and
+        /// only the row cut short is lost.
+        #[test]
+        fn a_write_cut_short_loses_only_its_own_row(rows in 1usize..4, keep in 0.0f64..1.0) {
+            let dir = tempfile::tempdir().unwrap();
+            let store = Store::new(dir.path());
+            for _ in 0..rows {
+                store.append_attempt(&attempt()).unwrap();
+            }
+            let written = fs::read(store.attempts_path()).unwrap();
+            let row = written.len() / rows;
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_precision_loss,
+                clippy::cast_sign_loss,
+                reason = "a share of one short row"
+            )]
+            let kept = written.len() - row + (row as f64 * keep) as usize;
+            fs::write(store.attempts_path(), &written[..kept]).unwrap();
+
+            let next = Attempt { ms: 7, ..attempt() };
+            store.append_attempt(&next).unwrap();
+            let loaded = store.attempts().unwrap();
+            prop_assert_eq!(loaded.rows.last(), Some(&next));
+            prop_assert!(loaded.rows.len() >= rows);
+        }
     }
 }

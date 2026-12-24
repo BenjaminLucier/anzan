@@ -123,6 +123,13 @@ impl App {
         self
     }
 
+    /// Sets the wall clock's time at `now`, for the next session and the dashboard. Call it before
+    /// each key: an `Instant` does not count time spent asleep, so a time read once falls behind. A
+    /// session under way keeps the clock it started with.
+    pub fn sync_clock(&mut self, now: Instant, wall: Timestamp) {
+        self.epoch = Epoch { instant: now, wall };
+    }
+
     /// Everything practised, including records not yet drained.
     pub fn history(&self) -> &History {
         &self.journal.history
@@ -739,6 +746,38 @@ mod tests {
         assert_eq!(session.end, "2026-11-13T10:00:30Z".parse().unwrap());
     }
 
+    /// Asleep, a computer's monotonic clock stops and its wall clock does not.
+    #[test]
+    fn sessions_after_a_sleep_have_the_wall_clocks_time() {
+        let t0 = Instant::now();
+        let mut app = App::new(
+            Config::default(),
+            StdRng::seed_from_u64(0),
+            t0,
+            wall_epoch(),
+        );
+        let woken: Timestamp = "2026-11-14T08:00:00Z".parse().unwrap();
+        app.sync_clock(t0 + secs(1.0), woken);
+        press(&mut app, KeyCode::Enter, t0 + secs(1.0));
+        press(&mut app, KeyCode::Tab, t0 + secs(3.0));
+        // Synchronizing in the middle of a session leaves its times in order.
+        app.sync_clock(t0 + secs(4.0), wall_epoch());
+        press(&mut app, KeyCode::Esc, t0 + secs(5.0));
+        let [Record::Attempt(attempt), Record::Session(session)] = &records(&mut app)[..] else {
+            panic!("expected a skip and then the session");
+        };
+        assert_eq!(session.start, woken);
+        assert_eq!(attempt.ts, "2026-11-14T08:00:02Z".parse().unwrap());
+        assert_eq!(session.end, "2026-11-14T08:00:04Z".parse().unwrap());
+
+        app.sync_clock(t0 + secs(6.0), woken);
+        press(&mut app, KeyCode::Char('d'), t0 + secs(6.0));
+        let Screen::Dashboard(dash) = &app.screen else {
+            panic!("not on the dashboard");
+        };
+        assert_eq!(dash.report.now, woken);
+    }
+
     #[test]
     fn session_left_before_any_answer_is_not_recorded() {
         // Opened and left at once, by Esc or by Ctrl-C.
@@ -764,6 +803,20 @@ mod tests {
             panic!("expected the session");
         };
         assert!(session.completed && session.score == 0);
+    }
+
+    #[test]
+    fn a_session_too_long_to_time_is_still_recorded() {
+        let t0 = Instant::now();
+        let mut config = Config::default();
+        config.session.duration = u64::MAX;
+        let mut app = App::new(config, StdRng::seed_from_u64(0), t0, wall_epoch()).start_now(t0);
+        press(&mut app, KeyCode::Tab, t0 + secs(10.0));
+        press(&mut app, KeyCode::Esc, t0 + secs(30.0));
+        let [Record::Attempt(_), Record::Session(session)] = &records(&mut app)[..] else {
+            panic!("expected a skip and then the session");
+        };
+        assert_eq!(session.end, "2026-11-13T10:00:30Z".parse().unwrap());
     }
 
     #[test]

@@ -869,6 +869,7 @@ mod tests {
         };
         assert_eq!(p.to_string(), "Net % change of +20%, −10%");
         assert_eq!(p.answer().to_string(), "8");
+        assert!(p.answer().check("+8") && p.answer().check("+8%") && !p.answer().check("-8"));
         let p = Problem::Successive {
             first: 15,
             second: 15,

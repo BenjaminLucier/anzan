@@ -209,10 +209,13 @@ impl Session {
 
     /// The record of this session, ending at `end`.
     pub fn record(&self, end: Instant, completed: bool) -> SessionRecord {
+        let time_up = self.started.checked_add(self.duration);
         SessionRecord {
             id: self.id.clone(),
             start: self.epoch.wall(self.started),
-            end: self.epoch.wall(end.min(self.started + self.duration)),
+            end: self
+                .epoch
+                .wall(time_up.map_or(end, |time_up| end.min(time_up))),
             duration: self.duration.as_secs(),
             score: self.score,
             completed,
